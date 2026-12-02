@@ -11,6 +11,14 @@
   const $ = (id) => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+  // ---- write only what changed ---------------------------------------------
+  // The overlay is one full-screen transparent window: every DOM write, even of
+  // the same value, makes WebKit repaint and GNOME re-composite it. The stats tick
+  // runs every second and most values sit still, so unchanged ones are skipped
+  // (measured 2 Dec 2026: the tick alone kept WebKit at ~27% of a core).
+  const T = (n, txt) => { if (typeof n === 'string') n = $(n); txt = String(txt); if (n && n.textContent !== txt) n.textContent = txt; };
+  const A = (n, k, v) => { v = String(v); if (n && n.getAttribute(k) !== v) n.setAttribute(k, v); };
+
   // ---- fit the fixed 1920x1200 design into any screen (letterbox) ----------
   function fitScale() {
     const stage = document.querySelector('.stage');
@@ -108,20 +116,20 @@
     const ang = START + frac * SWEEP;
     const col = temp != null ? heatColor(temp) : fanColor(frac);
     const dNow = arcPath(cx, cy, r, START, Math.max(START + 0.001, ang));
-    gauge.fill.setAttribute('d', dNow);
-    gauge.fill.setAttribute('stroke', col);
-    gauge.glow1.setAttribute('d', dNow); gauge.glow1.setAttribute('stroke', col);
-    gauge.glow2.setAttribute('d', dNow); gauge.glow2.setAttribute('stroke', col);
+    A(gauge.fill, 'd', dNow);
+    A(gauge.fill, 'stroke', col);
+    A(gauge.glow1, 'd', dNow); A(gauge.glow1, 'stroke', col);
+    A(gauge.glow2, 'd', dNow); A(gauge.glow2, 'stroke', col);
     const tip = polar(cx, cy, r - stroke - 6, ang);
-    gauge.needle.setAttribute('x2', tip.x.toFixed(2));
-    gauge.needle.setAttribute('y2', tip.y.toFixed(2));
-    gauge.needle.setAttribute('stroke', col);
-    gauge.nglow.setAttribute('x2', tip.x.toFixed(2));
-    gauge.nglow.setAttribute('y2', tip.y.toFixed(2));
-    gauge.nglow.setAttribute('stroke', col);
-    gauge.val.textContent = Math.round(rpm || 0);
-    if (gauge.unit) gauge.unit.textContent = temp != null ? `RPM · ${Math.round(temp)}°C` : 'RPM';
-    if (label) gauge.lbl.textContent = String(label).toUpperCase();
+    A(gauge.needle, 'x2', tip.x.toFixed(2));
+    A(gauge.needle, 'y2', tip.y.toFixed(2));
+    A(gauge.needle, 'stroke', col);
+    A(gauge.nglow, 'x2', tip.x.toFixed(2));
+    A(gauge.nglow, 'y2', tip.y.toFixed(2));
+    A(gauge.nglow, 'stroke', col);
+    T(gauge.val, Math.round(rpm || 0));
+    if (gauge.unit) T(gauge.unit, temp != null ? `RPM · ${Math.round(temp)}°C` : 'RPM');
+    if (label) T(gauge.lbl, String(label).toUpperCase());
   }
   buildGauge();
 
@@ -224,8 +232,17 @@
   // ---- render --------------------------------------------------------------
   // fills scale instead of resizing, so a new value each second costs no layout
   // (docs/MOTION.md §4); a .bar also gets a .tip layer that carries the glowing dot
+  // A bar inside the closed Bench is not drawn: its 800 ms glide would still
+  // repaint the whole window every second (~15% of a core per bar, measured).
+  // It keeps the value and glides to it when the Bench opens.
+  const bench = $('bench');
+  const inClosedBench = (el) => bench && !bench.classList.contains('open') && bench.contains(el);
   function paintBar(el, v) {
-    const p = clamp(v, 0, 100);
+    const p = clamp(v, 0, 100).toFixed(1);
+    if (inClosedBench(el)) { el.dataset.pending = p; return; }
+    delete el.dataset.pending;
+    if (el.dataset.p === p) return;                       // same value: nothing to glide
+    el.dataset.p = p;
     el.style.transform = `scaleX(${(p / 100).toFixed(4)})`;
     const bar = el.parentElement;
     if (!bar || !bar.classList.contains('bar')) return;
@@ -233,10 +250,13 @@
     if (!tip) { tip = document.createElement('span'); tip.className = 'tip'; bar.appendChild(tip); }
     tip.style.transform = `translateX(${(p - 100).toFixed(2)}%)`;
   }
+  if (bench) new MutationObserver(() => {
+    if (bench.classList.contains('open')) bench.querySelectorAll('[data-pending]').forEach((el) => paintBar(el, +el.dataset.pending));
+  }).observe(bench, { attributes: true, attributeFilter: ['class'] });
 
   function setGauge(gid, nid, v) {
-    const g = $(gid); if (g) g.style.setProperty('--p', clamp(v, 0, 100).toFixed(1));
-    const n = $(nid); if (n) n.textContent = Math.round(v);
+    const g = $(gid), p = clamp(v, 0, 100).toFixed(1); if (g && g.style.getPropertyValue('--p') !== p) g.style.setProperty('--p', p);
+    T(nid, Math.round(v));
   }
 
   function render(d) {
@@ -256,62 +276,63 @@
       document.documentElement.classList.add('pw-' + pw);
       document.documentElement.dataset.power = pw;
     }
-    if ($('pwr-v')) $('pwr-v').textContent = `${Math.round(batt)}%`;
-    if ($('pwr-a')) $('pwr-a').textContent = battLabel(d);
+    T('pwr-v', `${Math.round(batt)}%`);
+    T('pwr-a', battLabel(d));
     if ($('pwr')) $('pwr').classList.toggle('charging', !!d.charging && d.batt_status !== 'Full');
     if ($('pwr-b')) paintBar($('pwr-b'), batt);
-    if ($('t-month')) $('t-month').textContent = fmtTotal(d.month_bytes);
+    T('t-month', fmtTotal(d.month_bytes));
     // the yearly total began when it was added; say so until it covers the whole year
     const yr = new Date().getFullYear(), since = d.year_since || '';
     const partial = since && since !== `${yr}-01-01`;
     const sinceTxt = partial ? 'since ' + new Date(since + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
-    if ($('t-year')) $('t-year').textContent = d.year_bytes != null ? fmtTotal(d.year_bytes) : '—';
-    if ($('t-year-k')) $('t-year-k').innerHTML = `DATA &middot; ${yr}${sinceTxt ? `<small>${sinceTxt}</small>` : ''}`;
+    T('t-year', d.year_bytes != null ? fmtTotal(d.year_bytes) : '—');
+    const yk = $('t-year-k'), ykHtml = `DATA &middot; ${yr}${sinceTxt ? `<small>${sinceTxt}</small>` : ''}`;
+    if (yk && yk.dataset.html !== ykHtml) { yk.innerHTML = ykHtml; yk.dataset.html = ykHtml; }
 
     // vitals arc gauges
     const cpu = d.cpu, mem = d.mem, disk = d.disk;
-    setGauge('sys-g', 'sys-v', cpu); if ($('sys-a')) $('sys-a').textContent = `${d.freq} GHz`;
-    setGauge('mem-g', 'mem-v', mem); if ($('mem-a')) $('mem-a').textContent = `${d.mem_used} / ${d.mem_total} GiB`;
-    setGauge('disk-g', 'disk-v', disk); if ($('disk-a')) $('disk-a').textContent = `${d.disk_used} / ${d.disk_total} GiB`;
+    setGauge('sys-g', 'sys-v', cpu); T('sys-a', `${d.freq} GHz`);
+    setGauge('mem-g', 'mem-v', mem); T('mem-a', `${d.mem_used} / ${d.mem_total} GiB`);
+    setGauge('disk-g', 'disk-v', disk); T('disk-a', `${d.disk_used} / ${d.disk_total} GiB`);
 
     // weather orb
     const clean = (s) => (s || '').replace('+', '');
     if ($('wx-t')) {
       const t = clean(d.wx_temp).match(/^(-?\d+)\s*(°[CF])?/);   // big number, small unit
-      $('wx-t').textContent = t ? t[1] : (clean(d.wx_temp) || '—');
-      if ($('wx-u')) $('wx-u').textContent = t && t[2] ? t[2] : '';
-      $('wx-c').textContent = d.wx_cond || '—';
+      T('wx-t', t ? t[1] : (clean(d.wx_temp) || '—'));
+      T('wx-u', t && t[2] ? t[2] : '');
+      T('wx-c', d.wx_cond || '—');
       const loc = d.wx_loc || '';
-      if ($('wx-loc')) $('wx-loc').textContent = /^[\d.,\s-]+$/.test(loc) ? '' : loc.split(',')[0];
-      if ($('wx-fl')) $('wx-fl').textContent = d.wx_feels ? 'feels ' + clean(d.wx_feels) : '';
+      T('wx-loc', /^[\d.,\s-]+$/.test(loc) ? '' : loc.split(',')[0]);
+      T('wx-fl', d.wx_feels ? 'feels ' + clean(d.wx_feels) : '');
     }
 
     // network
-    if ($('t-ssid')) $('t-ssid').textContent = d.ssid.length > 20 ? d.ssid.slice(0, 19) + '…' : d.ssid;
-    if ($('t-down')) $('t-down').textContent = fmtRate(d.down);
-    if ($('t-up')) $('t-up').textContent = fmtRate(d.up);
-    if ($('t-up2')) $('t-up2').textContent = fmtUptime(d.boot);
+    T('t-ssid', d.ssid.length > 20 ? d.ssid.slice(0, 19) + '…' : d.ssid);
+    T('t-down', fmtRate(d.down));
+    T('t-up', fmtRate(d.up));
+    T('t-up2', fmtUptime(d.boot));
 
     // Bench mode readouts (only when the overlay exists)
     if ($('b-cpu')) {
       const temp = d.cpu_temp;
       const tstr = (temp != null ? temp + '°C' : '—');
-      $('b-cpu').textContent = Math.round(cpu);
-      if ($('b-freq')) $('b-freq').textContent = d.freq + ' GHz';
-      if ($('b-freq2')) $('b-freq2').textContent = d.freq + ' GHz';
+      T('b-cpu', Math.round(cpu));
+      T('b-freq', d.freq + ' GHz');
+      T('b-freq2', d.freq + ' GHz');
       if ($('b-cpu-b')) paintBar($('b-cpu-b'), cpu);
-      $('b-mem').textContent = Math.round(mem);
+      T('b-mem', Math.round(mem));
       if ($('b-mem-b')) paintBar($('b-mem-b'), mem);
-      $('b-temp').textContent = tstr;
-      if ($('b-temp2')) $('b-temp2').textContent = tstr;
+      T('b-temp', tstr);
+      T('b-temp2', tstr);
       if ($('b-temp-b')) paintBar($('b-temp-b'), temp != null ? clamp(temp, 0, 100) : 0);
-      if ($('b-pwr')) $('b-pwr').textContent = Math.round(d.battery) + '%';
-      if ($('b-data')) $('b-data').textContent = fmtTotal(d.month_bytes);
-      if ($('b-data-y')) $('b-data-y').textContent = d.year_bytes != null ? fmtTotal(d.year_bytes) : '—';
-      if ($('b-ssid') && d.ssid) $('b-ssid').textContent = d.ssid.length > 22 ? d.ssid.slice(0, 21) + '…' : d.ssid;
-      if ($('b-load')) $('b-load').textContent = Math.round(cpu);
-      if ($('b-disk2')) $('b-disk2').textContent = Math.round(disk);
-      if ($('b-down')) $('b-down').textContent = fmtRate(d.down);
+      T('b-pwr', Math.round(d.battery) + '%');
+      T('b-data', fmtTotal(d.month_bytes));
+      T('b-data-y', d.year_bytes != null ? fmtTotal(d.year_bytes) : '—');
+      if ($('b-ssid') && d.ssid) T('b-ssid', d.ssid.length > 22 ? d.ssid.slice(0, 21) + '…' : d.ssid);
+      T('b-load', Math.round(cpu));
+      T('b-disk2', Math.round(disk));
+      T('b-down', fmtRate(d.down));
     }
 
     // fan speedometer
@@ -321,9 +342,11 @@
     window.dispatchEvent(new CustomEvent('rayo:data', { detail: d }));   // iron.js: radar, alert mode, micro-text
 
     // hub reacts to CPU load by pulsing faster/brighter
-    const pulse = (3 - cpu / 100 * 1.6).toFixed(2) + 's';
-    const orb = document.querySelector('.orb .core'); if (orb) orb.style.animationDuration = pulse;
-    const blades = document.querySelector('.blades'); if (blades) blades.style.animationDuration = pulse;
+    // (in 0.2 s steps, and only when the step changes: a new duration every second
+    // re-times both animations and repaints them each time)
+    const pulse = (Math.round((3 - cpu / 100 * 1.6) * 5) / 5).toFixed(1) + 's';
+    const orb = document.querySelector('.orb .core'); if (orb && orb.style.animationDuration !== pulse) orb.style.animationDuration = pulse;
+    const blades = document.querySelector('.blades'); if (blades && blades.style.animationDuration !== pulse) blades.style.animationDuration = pulse;
   }
 
   // ---- top strip + Bench: real status words (stats.py), not decoration --------
@@ -367,17 +390,17 @@
                   badkey: ['KEY REFUSED', 'check office.key'], error: ['NO ANSWER', 'the Office did not reply'] };
     if (!ok) {
       const [a, b] = MSG[o.state] || MSG.error;
-      $('of-n').textContent = a; $('of-k').textContent = '';
+      T('of-n', a); T('of-k', '');
       $('of-top').innerHTML = `<small>${b}</small>`;
       return;
     }
     const prev = Number($('of-n').dataset.n || 0);
-    $('of-n').textContent = o.need; $('of-n').dataset.n = o.need;
-    $('of-k').textContent = o.need === 1 ? 'NEEDS YOU' : o.need ? 'NEED YOU' : 'ALL CLEAR';
+    T('of-n', o.need); $('of-n').dataset.n = o.need;
+    T('of-k', o.need === 1 ? 'NEEDS YOU' : o.need ? 'NEED YOU' : 'ALL CLEAR');
     const top = o.top ? `${esc(o.top.title)}<small>${esc(o.top.who || '')}</small>` : '';
     if ($('of-top').innerHTML !== top) $('of-top').innerHTML = top;
-    $('of-on').textContent = `${o.on} / ${o.of}`;
-    $('of-done').textContent = o.done_24h;
+    T('of-on', `${o.on} / ${o.of}`);
+    T('of-done', o.done_24h);
     if (o.need > prev) window.dispatchEvent(new CustomEvent('rayo:wake'));
   }
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -400,11 +423,11 @@
   function clock() {
     const n = new Date();
     const p = (x) => String(x).padStart(2, '0');
-    if ($('t-time')) $('t-time').textContent = `${p(n.getHours())}:${p(n.getMinutes())}`;
+    T('t-time', `${p(n.getHours())}:${p(n.getMinutes())}`);
     const mon = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
     const day = ['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
-    if ($('cd-date')) $('cd-date').textContent = `${mon[n.getMonth()]} ${n.getDate()}`;
-    if ($('cd-day')) $('cd-day').textContent = day[n.getDay()];
+    T('cd-date', `${mon[n.getMonth()]} ${n.getDate()}`);
+    T('cd-day', day[n.getDay()]);
   }
 
   // ---- loops ---------------------------------------------------------------
