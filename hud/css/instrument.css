@@ -1,0 +1,184 @@
+/* ============================================================
+   INSTRUMENT PASS (22 Dec 2026) — loaded after the styles in index.html.
+   Nothing is removed. Same panels, one machined look, one grid:
+     1. GRID     two mirrored 310px columns: dial · panel · panel · panel
+     2. PLATES   cut-corner plates (core/instruments.js draws them from the theme tokens
+                 as a border-image, so they add no elements and are painted once)
+     3. DIALS    every ring shows something real (day, minute, temperature)
+     4. TRACES   five minutes of history, redrawn once every 5 s
+     5. REACTOR  see core/reactor3d.js
+   Nothing here loops, blurs or uses will-change (docs/MOTION.md §6).
+   ============================================================ */
+
+/* ---- backdrop: fainter lines, small crosses every second cell ---------------- */
+.atmos::before{background-image:var(--cross,none),
+    linear-gradient(rgb(var(--ice-rgb) / .026) 1px,transparent 1px),
+    linear-gradient(90deg,rgb(var(--ice-rgb) / .026) 1px,transparent 1px);
+  background-size:96px 96px,48px 48px,48px 48px}
+
+/* ---- 1. grid ------------------------------------------------------------------ */
+.clock{left:132px;top:100px}
+.worb{right:132px;top:100px;width:246px;height:246px}
+.stage > .vitals{top:402px;width:310px;height:258px}
+.stage > .launch{top:402px;right:100px;width:310px;height:258px}
+#pwr.cap{top:712px;height:150px;display:flex;flex-direction:column}
+.stage > .office{top:712px;right:100px;width:310px;min-height:150px;padding:0;border-radius:0}
+.stage > .netblk{top:914px;bottom:auto;height:134px}
+.powerbtns{right:84px;bottom:136px;width:342px;gap:10px}
+.powerbtns button{flex:1;padding:14px 0}
+
+/* ---- 2. plates ---------------------------------------------------------------- */
+html.plates .stage > :is(.vitals,#pwr,.netblk,.launch,.office),
+html.plates #pwr.cap.charging,
+html.plates .bench :is(.diag,.cli,.tele){
+  background:none;box-shadow:none;border:0 solid transparent;border-radius:0;
+  border-image:var(--plate-l) 32 fill / 32px / 16px stretch}
+html.plates .stage > :is(.launch,.office,#mirrored){border-image-source:var(--plate-r)}
+html.plates #pwr.cap.charging{border-image-source:var(--plate-gold)}
+html.plates .stage > :is(.topstrip,.brief){background:none;box-shadow:none;border:0 solid transparent;border-radius:0;
+  border-image:var(--plate-s) 32 fill / 16px / 0px stretch}
+html.plates .stage > .brief:not(:has(.b-row:not([hidden]))){border-image:none}
+html.plates .powerbtns button{background:none;box-shadow:none;border:0 solid transparent;border-radius:0;
+  border-image:var(--plate-s) 32 fill / 16px / 0px stretch}
+html.plates .powerbtns button.danger{border-image-source:var(--plate-red)}
+@media (hover:hover) and (pointer:fine){
+  html.plates .powerbtns button:hover{background:none;border-color:transparent;border-image-source:var(--plate-hot);box-shadow:none}
+  html.plates .powerbtns button.danger:hover{background:none;border-image-source:var(--plate-redhot)}
+}
+/* Cyborg keeps its frosted sheen, cut to the plate's shape */
+html.plates[data-theme="cyborg"] :is(.vitals,.cap,.netblk,.launch,.office)::after{inset:-16px;border:0;border-radius:0;box-shadow:none;
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+html.plates[data-theme="cyborg"] :is(.launch,.office)::after{
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+
+/* status strip: four readings with a rule between them */
+.topstrip{top:34px;gap:0;padding:12px 8px}
+.topstrip > span{padding:0 22px;white-space:nowrap}
+.topstrip > span + span{box-shadow:-1px 0 0 rgb(var(--ice-rgb) / .18)}
+.brief{top:860px;padding:12px 24px}
+
+/* ---- 3. dials ----------------------------------------------------------------- */
+.dial{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dial .trk{fill:none;stroke:rgb(var(--ice-rgb) / .15)}
+.dial .hair{fill:none;stroke:rgb(var(--ice-rgb) / .3);stroke-width:1}
+.dial .on{fill:none;stroke:var(--ice)}
+.dial .hot{fill:none;stroke:var(--ice-hi)}
+.dial .num{font-family:var(--font-mono);font-size:11px;fill:var(--label);text-anchor:middle;dominant-baseline:central}
+.dial .ev{fill:var(--gold);stroke:var(--ink);stroke-width:2}
+.dial .feel{fill:var(--gold)}
+.clock .face .h{font-size:50px;font-weight:500;letter-spacing:-2px}
+.clock .face .d{font-size:14px;margin-top:9px}
+.clock .face .w{font-size:12px;margin-top:5px}
+.clock .face,.worb .face{background:none}
+.worb .face{width:160px;height:160px;margin:-80px 0 0 -80px}
+.worb .face .loc{font-size:12px;max-width:130px;margin-bottom:6px}
+.worb .face .deg{font-size:52px;font-weight:500;letter-spacing:-2px}
+.worb .face .deg .u{font-size:18px;vertical-align:22px;margin-left:3px}
+.worb .face .c{font-size:12px;max-width:138px;margin-top:7px}
+.worb .face .x{font-size:12px;margin-top:6px}
+
+/* ---- 4. panels ---------------------------------------------------------------- */
+.hd{display:flex;align-items:center;gap:10px;height:16px;margin-bottom:14px;font-size:12px;letter-spacing:3px;color:var(--label)}
+.hd::after{content:"";flex:1;height:1px;background:rgb(var(--ice-rgb) / .16)}
+.launch .hd{flex-direction:row-reverse}
+.vrow{margin-bottom:10px;height:66px}
+/* rings start at 12 o'clock and are cut into segments, like a real meter */
+.arcg{--g:var(--ice);
+  background:repeating-conic-gradient(var(--plate) 0 2.4deg,transparent 2.4deg 10deg),
+    conic-gradient(var(--g) calc(var(--p,0)*1%),rgb(var(--ice-rgb)/.13) 0);
+  -webkit-mask:radial-gradient(circle,transparent 24.5px,#000 25px);mask:radial-gradient(circle,transparent 24.5px,#000 25px)}
+.aw .n{font-size:18px}
+.vrow .t{flex:none;width:112px;white-space:nowrap}
+.vrow .t .v{font-size:13px;margin-top:5px}
+.trace{display:block;overflow:visible}
+.trace .ln{fill:none;stroke:var(--ice);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.trace .ar{fill:rgb(var(--ice-rgb) / .13)}
+.trace .bs{stroke:rgb(var(--ice-rgb) / .22);stroke-width:1;vector-effect:non-scaling-stroke}
+.vrow .trace{flex:1;min-width:0;height:40px}
+.cells{flex:1;display:grid;grid-template-columns:repeat(10,1fr);gap:3px;height:16px}
+.cells i{background:rgb(var(--ice-rgb) / .13)} .cells i.on{background:var(--ice)}
+
+.cap .row{margin:0;font-size:13px;height:16px;align-items:center} .cap .bar{margin:14px 0 auto;flex:none}
+.cap .bar ~ .row{height:34px;box-shadow:0 -1px 0 rgb(var(--ice-rgb) / .1)}
+.cap .bar,.cap .bar>i,.cap .bar::after{border-radius:1px}
+.cap .bar{height:10px}
+.cap .bar>.tip::after{width:2px;height:18px;border-radius:0;right:0;box-shadow:none}
+/* the charge limit is marked on the bar itself */
+.cap .bar .lim{position:absolute;top:-4px;bottom:-4px;width:1px;left:var(--lim,80%);background:var(--gold)}
+
+.netblk .hd{margin-bottom:10px}
+.netblk .row{margin:0;height:27px;align-items:center;gap:12px}
+.netblk .row .k{width:58px;flex:none}
+.netblk .row .trace{flex:1;height:18px;min-width:0}
+
+.launch .it{justify-content:flex-start;height:32px;gap:12px}
+.launch .it svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--ice);stroke-width:1.4;stroke-linecap:square}
+.launch .it .ld{flex:1;height:1px;background:rgb(var(--ice-rgb) / .13)}
+.launch .rail{top:46px;bottom:18px}
+.launch .hl{left:-8px;right:-8px;border-radius:0}
+
+.office .sec{display:flex;align-items:center;flex-direction:row-reverse;gap:10px;height:16px}
+.office .sec::after{flex:1;width:auto;height:1px;margin:0;box-shadow:none;border-radius:0;background:rgb(var(--ice-rgb) / .16)}
+.of-big{margin:11px 0 10px} .of-n{font-weight:500;font-size:46px}
+.office .row{font-size:13px;margin:0;height:34px;align-items:center;box-shadow:0 -1px 0 rgb(var(--ice-rgb) / .1)}
+
+.cooling{bottom:44px}
+.cooling #fan-gauge{width:176px;height:176px}
+#fan-gauge .g-val{font-weight:500;font-size:42px;letter-spacing:-1px}
+#fan-gauge .g-unit{font-size:12px;letter-spacing:0} #fan-gauge .g-lbl{font-size:13px;letter-spacing:2px}
+
+/* ---- 5. reactor and radar ------------------------------------------------------ */
+.reactor{transform:translate(-50%,-50%) scale(.84)}
+/* readings sit in the outer ring, each on a small gap in it */
+.reactor .cardinal{z-index:3;font-size:14px;opacity:1;padding:3px 9px;background:#0c1319;letter-spacing:.5px}
+.reactor .cardinal.n{top:1px}.reactor .cardinal.s{bottom:1px}
+.reactor .cardinal.e{right:auto;left:547px;transform:translate(-50%,-50%)}
+.reactor .cardinal.w{left:13px;transform:translate(-50%,-50%)}
+html[data-theme]:not([data-theme="rayo"]) .reactor .cardinal{background:var(--ink-2)}
+.radar .rr path{fill:none;stroke:rgb(var(--ice-rgb) / .28);stroke-width:1}
+.radar .rr .tks{stroke:rgb(var(--ice-rgb) / .22);stroke-width:6;stroke-dasharray:1 12.09}
+.radar .blip text{font-size:13px} .radar .rk{font-size:12px} .radar .rk.side{letter-spacing:2px}
+.radar .blip .lead{stroke:rgb(var(--ice-rgb) / .35);stroke-width:1}
+.radar .blip > path{fill:var(--ink-2)}
+.radar .blip.bt:not(.on){opacity:.75}
+/* while Rayo answers, the reactor parks in the free space right of the waveform */
+html.rv-answer{--corner-x:248px;--corner-y:168px}
+.vgrid{width:1040px;margin-left:-520px}          /* clear of both columns */
+
+/* ---- floating surfaces: menu, power bar, answer cards, subtitle, alert ------------
+   Same plates as the panels. They no longer need a backdrop blur. */
+html.plates :is(.hm-item,.powerbar,.vg-card,.vcap,.alertpanel){background:none;box-shadow:none;border:0 solid transparent;border-radius:0;
+  -webkit-backdrop-filter:none;backdrop-filter:none;border-image:var(--plate-s) 32 fill / 16px / 0px stretch}
+html.plates .hm-item{border-image-width:12px;padding:12px 0}
+html.plates .hm-item.danger{border-image-source:var(--plate-red)}
+html.plates.alert-red .alertpanel{border-image-source:var(--plate-red)}
+html.plates.alert-gold .alertpanel{border-image-source:var(--plate-gold)}
+html.plates.rv-on .hm-item[data-act="voice"]{box-shadow:none;border-image-source:var(--plate-hot)}
+@media (hover:hover) and (pointer:fine){
+  html.plates .hubmenu.open .hm-item:hover{background:none;box-shadow:none;border-image-source:var(--plate-hot)}
+  html.plates .hubmenu.open .hm-item.danger:hover{background:none;box-shadow:none;border-image-source:var(--plate-redhot)}
+}
+.vg-card::before{display:none} .vg-k{font-size:12px} .vg-state .vg-aux{font-size:12px}
+.alertframe i{box-shadow:none}
+
+/* ---- Bench ----------------------------------------------------------------------- */
+.bench .bcore{background:radial-gradient(circle,#fff 0 9%,var(--ice-hi) 20%,var(--ice) 40%,var(--ice-deep) 60%,var(--ice-abyss) 78%,var(--ice-deep) 92%,var(--ice-bright) 100%);
+  box-shadow:0 0 54px 6px rgb(var(--ice-rgb)/.32),0 0 0 7px var(--ink-0),0 0 0 8px rgb(var(--ice-rgb)/.55)}
+.bench .bhead h1{font-weight:500}
+.bench .diag .r{font-size:13px} .bench .diag .sec{font-size:12px;color:var(--label)}
+.bench .diag .mb,.bench .diag .mb i{border-radius:1px}
+.bench .stage2 .co{font-size:12px} .bench .co .v{font-size:22px;margin:4px 0} .bench .co .u{font-size:12px;color:var(--label)}
+.bench .co-nw,.bench .co-ne{top:20px} .bench .co-sw,.bench .co-se{bottom:8px}
+.bench .corelbl{bottom:14px}
+.bench .callout{fill:none;stroke:rgb(var(--ice-rgb)/.38);stroke-width:1}
+.bench .tele{position:absolute;left:432px;top:210px;width:470px}
+.bench .tele .sec{font-size:12px;letter-spacing:3px;color:var(--label);border-bottom:1px solid rgb(var(--ice-rgb)/.15);padding-bottom:6px;margin-bottom:16px;
+  display:flex;justify-content:space-between}
+.bench .tele .tr{margin-bottom:15px} .bench .tele .tr:last-child{margin-bottom:0}
+.bench .tele .r{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}
+.bench .tele .k{color:var(--label)} .bench .tele .trace{width:100%;height:58px}
+html.plates .bench :is(.exit,.bhead .tag){border:0 solid transparent;border-radius:0;border-image:var(--plate-s) 32 fill / 12px / 0px stretch}
+.bench .exit{padding:11px 20px;font-size:12px} .bench .bhead .tag{padding:8px 16px;font-size:12px}
+/* headers follow the power colours like every other label */
+:is(html.pw-charging,html.pw-plugged,html.pw-low) :is(.stage,.bench) :is(.hd,.sec span){color:var(--pw-lo)!important}
+@media (max-width:1700px){.bench .tele{display:none}}

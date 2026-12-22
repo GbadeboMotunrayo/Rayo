@@ -53,6 +53,8 @@
       el('title', {}, g).textContent = it.kind === 'wifi'
         ? `Wi-Fi · ${it.name} · signal ${it.w.signal}%${it.w.mine ? ' · connected' : ''}${it.w.open ? ' · open (no password)' : ''}`
         : `Bluetooth · ${it.name} · ${it.b.connected ? 'connected' : 'known, not connected'}`;
+      // a short lead ties each device to the reactor's edge
+      el('line', { class: 'lead', x1: (-Math.cos(it.a) * 10).toFixed(1), y1: (-Math.sin(it.a) * 10).toFixed(1), x2: (-Math.cos(it.a) * 46).toFixed(1), y2: (-Math.sin(it.a) * 46).toFixed(1) }, g);
       if (it.kind === 'wifi') el('path', { d: 'M0 -6 L6 0 L0 6 L-6 0 Z' }, g);
       else el('path', { d: 'M0 -6 L5.5 4.5 L-5.5 4.5 Z' }, g);
       if (it.w && it.w.mine) el('circle', { r: 11, class: 'ring' }, g);
@@ -64,7 +66,8 @@
       const n = $(id); if (!n) return;
       n.textContent = txt;
       const top = list.length ? Math.min(...list.map((it) => Math.sin(it.a) * R)) : -60;
-      n.setAttribute('y', (top - 34).toFixed(0));
+      const y = top - 34, x = Math.sqrt(R * R - y * y) + 14;           // just outside the arc at that height
+      n.setAttribute('y', y.toFixed(0)); n.setAttribute('x', (id === 'radar-kl' ? -x : x).toFixed(0));
     };
     set('radar-kl', `WI-FI · ${wifi.length}`, items.filter((it) => it.kind === 'wifi'));
     set('radar-kr', `BLUETOOTH · ${bt.filter((b) => b.connected).length}/${bt.length} ON`, items.filter((it) => it.kind === 'bt'));

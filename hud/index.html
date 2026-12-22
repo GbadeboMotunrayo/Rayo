@@ -1254,6 +1254,7 @@ html.boot-go .stage > :is(.topstrip,.clock,.vitals,#pwr,.netblk,.baseline,.cooli
   animation:bootIn .6s var(--ease-exit) var(--bd,2.4s) backwards}
 html.boot-go .stage > .radar{animation:bootFade .7s ease-out 3.1s backwards}
 </style>
+<link rel="stylesheet" href="css/instrument.css">
 <script src="core/obs-fix.js"></script>
 </head>
 <body>
@@ -1273,11 +1274,7 @@ html.boot-go .stage > .radar{animation:bootFade .7s ease-out 3.1s backwards}
 
   <!-- CLOCK (top-left) -->
   <div class="cluster clock">
-    <div class="cring full" style="--i:112px;--o:120px"></div>
-    <div class="cring arc" style="--i:112px;--o:120px;--f:18deg"></div>
-    <div class="cring full" style="--i:92px;--o:96px"></div>
-    <div class="cring arc" style="--i:92px;--o:96px;--f:200deg"></div>
-    <div class="cring tk" style="--i:76px;--o:86px"></div>
+    <svg class="dial" id="dial-clock" viewBox="0 0 246 246" role="img" aria-label="Outer ring: hours of the day gone. Inner ring: minutes of the hour gone. Gold dot: next event"></svg>
     <div class="face">
       <div class="h" id="t-time">--:--</div>
       <div class="d" id="cd-date">--- --</div>
@@ -1287,12 +1284,13 @@ html.boot-go .stage > .radar{animation:bootFade .7s ease-out 3.1s backwards}
 
   <!-- LEFT VITALS (arc gauges) -->
   <div class="cluster vitals">
+    <div class="hd">VITALS</div>
     <div class="vrow"><div class="aw"><div class="arcg" id="sys-g"></div><span class="n" id="sys-v">--</span></div>
-      <div class="t"><div class="k">SYS.CORE</div><div class="v" id="sys-a">cpu</div></div></div>
+      <div class="t"><div class="k">SYS.CORE</div><div class="v" id="sys-a">cpu</div></div><svg class="trace" data-k="cpu" aria-hidden="true"></svg></div>
     <div class="vrow"><div class="aw"><div class="arcg" id="mem-g"></div><span class="n" id="mem-v">--</span></div>
-      <div class="t"><div class="k">MEMORY</div><div class="v" id="mem-a">--</div></div></div>
+      <div class="t"><div class="k">MEMORY</div><div class="v" id="mem-a">--</div></div><svg class="trace" data-k="mem" aria-hidden="true"></svg></div>
     <div class="vrow"><div class="aw"><div class="arcg" id="disk-g"></div><span class="n" id="disk-v">--</span></div>
-      <div class="t"><div class="k">STORAGE</div><div class="v" id="disk-a">--</div></div></div>
+      <div class="t"><div class="k">STORAGE</div><div class="v" id="disk-a">--</div></div><div class="cells" id="disk-c" aria-hidden="true"></div></div>
   </div>
 
   <!-- LEFT CAPACITY -->
@@ -1339,10 +1337,10 @@ html.boot-go .stage > .radar{animation:bootFade .7s ease-out 3.1s backwards}
 
   <!-- IRON MAN LAYER (core/iron.js): radar, alert mode, comms -->
   <svg class="radar" id="radar" viewBox="-360 -360 720 720" aria-label="Wi-Fi networks and Bluetooth devices around you">
-    <g class="rr"><circle r="250"/><circle r="295"/><circle r="340"/></g>
+    <g class="rr"><path d="M215.8 -208.4A300 300 0 0 1 215.8 208.4M-215.8 208.4A300 300 0 0 1 -215.8 -208.4M-209.3 -267.9A340 340 0 0 1 -64.9 -333.8M64.9 -333.8A340 340 0 0 1 209.3 -267.9"/><path class="tks" d="M211.5 -204.2A294 294 0 0 1 211.5 204.2M-211.5 204.2A294 294 0 0 1 -211.5 -204.2"/></g>
     <g class="sweep" id="radar-sweep"><path d="M0 0 L340 0 A340 340 0 0 1 294.45 170 Z"/></g>
     <g id="radar-blips"></g>
-    <text class="rk" id="radar-k" x="0" y="-348" text-anchor="middle">SURROUNDINGS</text>
+    <text class="rk" id="radar-k" x="0" y="-336" text-anchor="middle">SURROUNDINGS</text>
     <text class="rk side" id="radar-kl" x="-262" y="-150" text-anchor="end">WI-FI</text>
     <text class="rk side" id="radar-kr" x="262" y="-150" text-anchor="start">BLUETOOTH</text>
   </svg>
@@ -1376,11 +1374,7 @@ html.boot-go .stage > .radar{animation:bootFade .7s ease-out 3.1s backwards}
 
   <!-- WEATHER ORB (top-right) -->
   <div class="cluster worb">
-    <div class="cring full" style="--i:86px;--o:91px"></div>
-    <div class="cring arc" style="--i:86px;--o:91px;--f:120deg"></div>
-    <div class="cring tk" style="--i:71px;--o:80px"></div>
-    <div class="cring full" style="--i:62px;--o:64px"></div>
-    <div class="cring arc" style="--i:62px;--o:64px;--f:250deg"></div>
+    <svg class="dial" id="dial-wx" viewBox="0 0 246 246" role="img" aria-label="Temperature from 0 to 50 degrees. Gold mark: feels like"></svg>
     <div class="face"><div class="loc" id="wx-loc"></div>
       <div class="deg"><span id="wx-t">--</span><span class="u" id="wx-u"></span></div>
       <div class="c" id="wx-c">--</div><div class="x" id="wx-fl"></div></div>
@@ -1388,14 +1382,15 @@ html.boot-go .stage > .radar{animation:bootFade .7s ease-out 3.1s backwards}
 
   <!-- LAUNCHERS (right) -->
   <div class="cluster launch">
+    <div class="hd">LAUNCH</div>
     <div class="rail"></div>
-    <div class="it" data-act="web">BROWSER</div>
-    <div class="it" data-act="files">FILES</div>
-    <div class="it" data-act="terminal">TERMINAL</div>
-    <div class="it" data-act="settings">SETTINGS</div>
-    <div class="it" data-act="displays">DISPLAYS</div>
-    <div class="it" data-act="dnd">FOCUS</div>
-    <div class="it" data-act="lock">LOCK</div>
+    <div class="it" data-act="web"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5h13v11h-13zM1.5 6h13M4 4.2h.1"/></svg><i class="ld"></i>BROWSER</div>
+    <div class="it" data-act="files"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 13.5v-11h5l1.5 2h6.5v9z"/></svg><i class="ld"></i>FILES</div>
+    <div class="it" data-act="terminal"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5h13v11h-13zM4 6l2.5 2L4 10M8.500 10.500H12"/></svg><i class="ld"></i>TERMINAL</div>
+    <div class="it" data-act="settings"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4h7M12.500 4h2M8.500 2.200v3.600h4V2.200zM1.500 12h2M7.500 12h7M3.500 10.200v3.600h4v-3.600z"/></svg><i class="ld"></i>SETTINGS</div>
+    <div class="it" data-act="displays"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.500 2.500h13v8.500h-13zM8 11v3M5 14h6"/></svg><i class="ld"></i>DISPLAYS</div>
+    <div class="it" data-act="dnd"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12.500 10.500A5.600 5.600 0 0 1 5.500 3.500a5.600 5.600 0 1 0 7 7z"/></svg><i class="ld"></i>FOCUS</div>
+    <div class="it" data-act="lock"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 7.500h10v6.500H3zM5 7.500V5a3 3 0 0 1 6 0v2.500"/></svg><i class="ld"></i>LOCK</div>
   </div>
 
   <!-- MG OFFICE (right, under the launchers): the staff feed via the mgoffice tunnel -->
@@ -1415,10 +1410,10 @@ html.boot-go .stage > .radar{animation:bootFade .7s ease-out 3.1s backwards}
 
   <!-- BOTTOM-LEFT network -->
   <div class="cluster netblk">
-    <div class="sec">LINK.NET</div>
+    <div class="hd">LINK.NET</div>
     <div class="row"><span class="k">SSID</span><span class="v" id="t-ssid">--</span></div>
-    <div class="row"><span class="k">DOWN</span><span class="v ice" id="t-down">--</span></div>
-    <div class="row"><span class="k">UP</span><span class="v ice" id="t-up">--</span></div>
+    <div class="row"><span class="k">DOWN</span><svg class="trace" data-k="down" aria-hidden="true"></svg><span class="v ice" id="t-down">--</span></div>
+    <div class="row"><span class="k">UP</span><svg class="trace" data-k="up" aria-hidden="true"></svg><span class="v ice" id="t-up">--</span></div>
     <div class="row"><span class="k">UPTIME</span><span class="v" id="t-up2">--</span></div>
   </div>
 
@@ -1466,19 +1461,28 @@ html.boot-go .stage > .radar{animation:bootFade .7s ease-out 3.1s backwards}
     <div class="r"><span class="k">SECURITY AUDIT</span><span class="v" id="b-audit">--</span></div>
   </div>
 
+  <div class="tele">
+    <div class="sec"><span>HISTORY</span><span>LAST 5 MIN</span></div>
+    <div class="tr"><div class="r"><span class="k">PROCESSOR</span><span class="v" id="bt-cpu">--</span></div><svg class="trace" data-k="cpu" aria-hidden="true"></svg></div>
+    <div class="tr"><div class="r"><span class="k">MEMORY</span><span class="v" id="bt-mem">--</span></div><svg class="trace" data-k="mem" aria-hidden="true"></svg></div>
+    <div class="tr"><div class="r"><span class="k">THERMAL</span><span class="v" id="bt-temp">--</span></div><svg class="trace" data-k="temp" aria-hidden="true"></svg></div>
+    <div class="tr"><div class="r"><span class="k">DOWNLOAD</span><span class="v" id="bt-down">--</span></div><svg class="trace" data-k="down" aria-hidden="true"></svg></div>
+  </div>
+
   <div class="stage2">
     <svg viewBox="0 0 800 800">
       <g class="spin">
         <circle class="wire dim" cx="400" cy="400" r="330"/>
         <polygon class="wire" points="400,80 680,240 680,560 400,720 120,560 120,240"/>
         <g class="wire dim"><line x1="400" y1="70" x2="400" y2="730"/><line x1="110" y1="235" x2="690" y2="565"/><line x1="110" y1="565" x2="690" y2="235"/></g>
-        <circle class="wire hot" cx="400" cy="70" r="5"/><circle class="wire hot" cx="690" cy="240" r="5"/><circle class="wire hot" cx="120" cy="560" r="5"/>
+        <circle class="wire hot" cx="400" cy="80" r="5"/><circle class="wire hot" cx="680" cy="240" r="5"/><circle class="wire hot" cx="120" cy="560" r="5"/>
       </g>
       <g class="spin rev">
         <circle class="wire" cx="400" cy="400" r="250"/>
         <circle class="wire hot" cx="400" cy="150" r="4"/><circle class="wire hot" cx="650" cy="400" r="4"/>
         <path class="wire hot" d="M400 400 m -250 0 a 250 250 0 0 1 120 -216"/>
       </g>
+      <path class="callout" d="M-6 100H150L223 223M806 100H650L577 223M-6 704H150L223 577M806 704H650L577 577"/>
       <circle class="wire" cx="400" cy="400" r="150"/>
       <ellipse class="wire dim" cx="400" cy="400" rx="150" ry="52"/>
       <ellipse class="wire dim" cx="400" cy="400" rx="150" ry="100"/>
@@ -1503,6 +1507,7 @@ html.boot-go .stage > .radar{animation:bootFade .7s ease-out 3.1s backwards}
 </div>
 
 <script src="core/theme.js"></script>
+<script src="core/instruments.js"></script>
 <script src="core/hud.js"></script>
 <script src="core/voice.js"></script>
 <script src="core/control.js"></script>

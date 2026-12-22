@@ -34,7 +34,7 @@
   // the live RPM sits in the open gap. Static parts are drawn once; each second
   // we move the fill arc + needle and recolour by how hard the fan is working
   // (calm ice → gold → red) so a glance tells you something's overworking it.
-  const G = { START: -135, SWEEP: 270, cx: 100, cy: 100, r: 78, stroke: 12 };
+  const G = { START: -135, SWEEP: 270, cx: 100, cy: 100, r: 78, stroke: 9 };
   const SVGNS = 'http://www.w3.org/2000/svg';
   const polar = (cx, cy, r, ang) => {
     const a = (ang - 90) * Math.PI / 180;
@@ -86,21 +86,19 @@
         x1: o.x.toFixed(2), y1: o.y.toFixed(2), x2: inn.x.toFixed(2), y2: inn.y.toFixed(2),
         'stroke-width': i % 5 === 0 ? 2 : 1 }));
     }
-    // needle: a line from the hub to a tip computed directly with polar() — no
+    // needle: a short pointer just inside the arc, so it never crosses the number. Its ends are computed directly with polar() — no
     // CSS transform (WebKitGTK mis-pivots transform-origin on SVG and flings it
     // off-screen). At rest it points to the start of the sweep.
-    const t0 = polar(cx, cy, r - stroke - 6, START);
-    const nglow = svgEl('line', { class: 'g-nglow', x1: cx, y1: cy,
-      x2: t0.x.toFixed(2), y2: t0.y.toFixed(2), 'stroke-width': 9, stroke: 'var(--ice)', 'stroke-linecap': 'round', opacity: .25 });
+    const t0 = polar(cx, cy, r - stroke + 2, START), h0 = polar(cx, cy, r - stroke - 9, START);
+    const nglow = svgEl('line', { class: 'g-nglow', x1: h0.x.toFixed(2), y1: h0.y.toFixed(2),
+      x2: t0.x.toFixed(2), y2: t0.y.toFixed(2), 'stroke-width': 8, stroke: 'var(--ice)', 'stroke-linecap': 'round', opacity: .25 });
     svg.appendChild(nglow);
-    const needle = svgEl('line', { class: 'g-needle', x1: cx, y1: cy,
+    const needle = svgEl('line', { class: 'g-needle', x1: h0.x.toFixed(2), y1: h0.y.toFixed(2),
       x2: t0.x.toFixed(2), y2: t0.y.toFixed(2), 'stroke-width': 3.5, stroke: 'var(--ice)' });
     svg.appendChild(needle);
-    svg.appendChild(svgEl('circle', { class: 'g-hub', cx, cy, r: 9 }));
-    svg.appendChild(svgEl('circle', { class: 'g-hub-in', cx, cy, r: 4 }));
-    const val = svgEl('text', { class: 'g-val', x: cx, y: 150 }); val.textContent = '—';
-    const unit = svgEl('text', { class: 'g-unit', x: cx, y: 168 }); unit.textContent = 'RPM';
-    const lbl = svgEl('text', { class: 'g-lbl', x: cx, y: 190 }); lbl.textContent = 'CPU FAN';
+    const val = svgEl('text', { class: 'g-val', x: cx, y: 112 }); val.textContent = '—';
+    const unit = svgEl('text', { class: 'g-unit', x: cx, y: 133 }); unit.textContent = 'RPM';
+    const lbl = svgEl('text', { class: 'g-lbl', x: cx, y: 182 }); lbl.textContent = 'CPU FAN';
     svg.append(val, unit, lbl);
     gauge = { fill, needle, nglow, glow1, glow2, val, lbl, unit };
   }
@@ -120,7 +118,8 @@
     A(gauge.fill, 'stroke', col);
     A(gauge.glow1, 'd', dNow); A(gauge.glow1, 'stroke', col);
     A(gauge.glow2, 'd', dNow); A(gauge.glow2, 'stroke', col);
-    const tip = polar(cx, cy, r - stroke - 6, ang);
+    const tip = polar(cx, cy, r - stroke + 2, ang), heel = polar(cx, cy, r - stroke - 9, ang);
+    for (const n of [gauge.needle, gauge.nglow]) { A(n, 'x1', heel.x.toFixed(2)); A(n, 'y1', heel.y.toFixed(2)); }
     A(gauge.needle, 'x2', tip.x.toFixed(2));
     A(gauge.needle, 'y2', tip.y.toFixed(2));
     A(gauge.needle, 'stroke', col);

@@ -132,7 +132,17 @@ These follow the Iron Man HUD designers' principles: the HUD is a character, it 
 
 **Measured:** about 29% of a core before and about 30% with the layer; the extra is mostly the radar's entrance at start. Proven on the real overlay window with a snapshot.
 
-## 11. Checking a change
+## 11. The instrument pass (22 Dec 2026)
+
+`hud/css/instrument.css` and `hud/core/instruments.js`, loaded after the older styles. Nothing in it loops.
+
+- **Plates** are SVG images drawn once per theme and used as `border-image`. No extra elements, no blur.
+- **Dials show real things.** Clock: outer ring is the day in 24 hours, inner ring the hour in 60 minutes, gold dot the next event. Weather: 0 to 50 °C, gold mark is "feels like". They change when the value does; they never spin.
+- **Traces** add one averaged sample every 5 s (last 5 minutes). The Bench's traces are drawn only while it is open.
+- **Reactor:** a glass core in a dark collar with 12 lit coils. Same ring speeds and the same 10 fps beat.
+- **Measured** side by side, old against new, WebKit process, both start orders: active 37.3 → 39.3% and 25.8 → 26.5% of a core; calm 7.1 → 5.3% and 6.9 → 6.3%.
+
+## 12. Checking a change
 
 1. `./run.sh` and open `http://localhost:8099`. Click the hub once, twice and three times. Press **Esc** to cancel the countdown.
 2. Check all four themes (`?theme=rayo|cyberpunk|cyborg|tron`).

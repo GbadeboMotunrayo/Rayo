@@ -58,7 +58,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
     vertexShader: 'varying float u; void main(){ u = uv.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
     fragmentShader: `uniform vec3 cB; uniform vec3 cM; uniform float head; varying float u;
       void main(){ float d = abs(u - head); vec3 c = mix(cB, cM, smoothstep(0., .33, d));
-        float a = 1. - smoothstep(.3, 1., d); gl_FragColor = vec4(c * a, a); }`,
+        float a = 1. - smoothstep(.3, 1., d); gl_FragColor = linearToOutputTexel(vec4(c, 1.)); gl_FragColor = vec4(gl_FragColor.rgb * a, a); }`,
   });
   // radius, period (s), direction (1 = counter-clockwise on screen), start angle
   const RINGS = [[267.5, 14, 1, 0], [225.5, 12, -1, 3.1], [187.5, 10, -1, 4.2], [153.5, 8, 1, 2.1], [120.5, 6, -1, 5.2]];
@@ -69,8 +69,11 @@ import * as THREE from '../vendor/three/three.module.min.js';
     const spin = new THREE.Group();                    // spins in its own plane
     const fm = new THREE.MeshBasicMaterial({ color: C.ice, transparent: true, opacity: .16, depthWrite: false });
     faintMats.push(fm);
-    spin.add(new THREE.Mesh(new THREE.TorusGeometry(r, 1.6, 6, 160), fm));
-    const arc = new THREE.Mesh(new THREE.TorusGeometry(r, 2.4, 6, 90, THREE.MathUtils.degToRad(165)), arcMat(dir > 0 ? 1 : 0));
+    // five different builds, so they read as parts of a machine: hairline, wide band, cut segments, hairline, band
+    if (i === 1 || i === 4) { fm.opacity = .11; spin.add(new THREE.Mesh(new THREE.RingGeometry(r - 6, r + 5, 160), fm)); }
+    else if (i === 2) { fm.opacity = .24; for (let k = 0; k < 9; k++) spin.add(new THREE.Mesh(new THREE.RingGeometry(r - 3, r + 3, 20, 1, k * Math.PI * 2 / 9, Math.PI * 2 / 9 * .8), fm)); }
+    else spin.add(new THREE.Mesh(new THREE.TorusGeometry(r, .9, 6, 160), fm));
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(r, [2.2, 1.6, 2.6, 1.4, 2][i], 6, 90, THREE.MathUtils.degToRad(165)), arcMat(dir > 0 ? 1 : 0));
     spin.add(arc);
     spin.rotation.z = a0;
     tilt.add(spin); scene.add(tilt);
@@ -85,24 +88,45 @@ import * as THREE from '../vendor/three/three.module.min.js';
   for (let k = 0; k < 72; k++) {
     const a = k / 72 * Math.PI * 2;
     q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), a - Math.PI / 2);
-    ticks.setMatrixAt(k, m4.compose(v.set(Math.cos(a) * 202.5, Math.sin(a) * 202.5, 0), q, s1));
+    const big = k % 6 === 0;                             // a longer mark every 30°
+    ticks.setMatrixAt(k, m4.compose(v.set(Math.cos(a) * (big ? 205 : 202.5), Math.sin(a) * (big ? 205 : 202.5), 0), q, big ? new THREE.Vector3(1.6, 1.7, 1) : s1));
   }
   ruler.add(ticks);
   const rulerTilt = new THREE.Group(); rulerTilt.add(ruler); scene.add(rulerTilt);
 
-  // blades: 12 short bars round the core that glow bright and dim
-  const bladeMat = new THREE.MeshBasicMaterial({ color: C.ice, transparent: true, opacity: .85, depthWrite: false });
-  const blades = new THREE.InstancedMesh(new THREE.BoxGeometry(4.5, 18, 3), bladeMat, 12);
-  for (let k = 0; k < 12; k++) {
-    const a = k / 12 * Math.PI * 2;
-    q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), a - Math.PI / 2);
-    blades.setMatrixAt(k, m4.compose(v.set(Math.cos(a) * 89, Math.sin(a) * 89, 0), q, s1));
-  }
-  const bladeTilt = new THREE.Group(); bladeTilt.add(blades); scene.add(bladeTilt);
+  // the coil housing: a dark machined collar round the core, and 12 lit coils set into it.
+  // The coils are the "blades": they glow bright and dim together.
+  const bladeTilt = new THREE.Group(); scene.add(bladeTilt);
+  const housingMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: .92 });
+  bladeTilt.add(new THREE.Mesh(new THREE.RingGeometry(74, 113, 96), housingMat));
+  const lipMat = new THREE.MeshBasicMaterial({ color: C.ice, transparent: true, opacity: .6, depthWrite: false });
+  [[112, 113.6], [80, 81.2]].forEach(([a, b]) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 96), lipMat); m.position.z = 1; bladeTilt.add(m); });
+  const bladeMat = new THREE.MeshBasicMaterial({ color: C.bright, transparent: true, opacity: .85, depthWrite: false });
+  const seatMat = new THREE.MeshBasicMaterial({ color: C.ice, transparent: true, opacity: .16, depthWrite: false });
+  const coil = (r0, r1, deg, mat, z) => { const w = THREE.MathUtils.degToRad(deg), g = new THREE.InstancedMesh(new THREE.RingGeometry(r0, r1, 8, 1, -w / 2, w), mat, 12);
+    for (let k = 0; k < 12; k++) { q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), k / 12 * Math.PI * 2); g.setMatrixAt(k, m4.compose(v.set(0, 0, z), q, s1)); }
+    g.renderOrder = z; bladeTilt.add(g); };               // drawn after the collar, or it covers them
+  coil(85, 108, 23, seatMat, 1.5);
+  coil(91, 102, 17, bladeMat, 2);
 
-  // the core: a lit sphere with a soft halo behind it
-  const coreMat = new THREE.MeshStandardMaterial({ color: C.bright, emissive: C.ice, emissiveIntensity: .55, roughness: .3, metalness: 0 });
-  const core = new THREE.Mesh(new THREE.SphereGeometry(75, 48, 32), coreMat);
+  // the core: a glass sphere with a white-hot centre, slow filaments of light and a bright rim
+  const coreMat = new THREE.ShaderMaterial({
+    uniforms: { t: { value: 0 }, cH: { value: C.hi.clone() }, cI: { value: C.ice.clone() }, cD: { value: C.deep.clone() }, cA: { value: C.abyss.clone() } },
+    vertexShader: 'varying vec3 n; varying vec3 p; varying vec3 e; void main(){ n = normalize(normalMatrix * normal); p = normal; vec4 m = modelViewMatrix * vec4(position,1.); e = normalize(-m.xyz); gl_Position = projectionMatrix * m; }',
+    fragmentShader: `uniform float t; uniform vec3 cH, cI, cD, cA; varying vec3 n; varying vec3 p; varying vec3 e;
+      void main(){
+        float f = clamp(dot(normalize(n), normalize(e)), 0., 1.), r = sqrt(1. - f * f);     // r: 0 at the centre, 1 at the edge
+        vec3 w = p * 4.2; w += .9 * sin(w.yzx * 1.7 + t * .5); w += .5 * sin(w.zxy * 2.9 - t * .35);
+        float fil = pow(1. - abs(sin(w.x + w.y * .7 + w.z * .4)), 5.);
+        vec3 c = mix(cA * .55, cD, smoothstep(1., .45, r));
+        c += cI * fil * .7 * smoothstep(1., .3, r);
+        c = mix(c, cI, smoothstep(.62, .3, r) * .85);
+        c = mix(c, cH, smoothstep(.42, .1, r));
+        c += cI * pow(r, 9.) * .95;                                                          // rim light
+        c += cH * smoothstep(.34, .0, distance(n.xy, vec2(-.44, .58))) * .22;           // glass highlight
+        gl_FragColor = linearToOutputTexel(vec4(c, 1.)); }`,
+  });
+  const core = new THREE.Mesh(new THREE.SphereGeometry(72, 48, 32), coreMat);
   scene.add(core);
   const haloTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -111,18 +135,16 @@ import * as THREE from '../vendor/three/three.module.min.js';
     g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
     return new THREE.CanvasTexture(c);
   })();
-  const haloMat = new THREE.SpriteMaterial({ map: haloTex, color: C.ice, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending });
-  const halo = new THREE.Sprite(haloMat); halo.scale.set(300, 300, 1); halo.position.z = -40; scene.add(halo);
-  scene.add(new THREE.AmbientLight(0xffffff, .55));
-  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-260, 320, 520); scene.add(key);
-  const rim = new THREE.DirectionalLight(C.bright, .8); rim.position.set(300, -200, -300); scene.add(rim);
+  const haloMat = new THREE.SpriteMaterial({ map: haloTex, color: C.ice, transparent: true, opacity: .42, depthWrite: false, blending: THREE.AdditiveBlending });
+  const halo = new THREE.Sprite(haloMat); halo.scale.set(430, 430, 1); halo.position.z = -40; scene.add(halo);
+  housingMat.color.copy(C.abyss).multiplyScalar(.28);
 
   function recolour() {
     readColours();
     rings.forEach((r) => { r.arc.material.uniforms.cB.value.copy(C.bright); r.arc.material.uniforms.cM.value.copy(C.ice); });
     faintMats.forEach((m) => m.color.copy(C.ice));
-    tickMat.color.copy(C.bright); bladeMat.color.copy(C.ice); haloMat.color.copy(C.ice);
-    coreMat.color.copy(C.bright); coreMat.emissive.copy(C.ice); rim.color.copy(C.bright);
+    tickMat.color.copy(C.bright); bladeMat.color.copy(C.bright); lipMat.color.copy(C.ice); seatMat.color.copy(C.ice); housingMat.color.copy(C.abyss).multiplyScalar(.28); haloMat.color.copy(C.ice);
+    const u = coreMat.uniforms; u.cH.value.copy(C.hi); u.cI.value.copy(C.ice); u.cD.value.copy(C.deep); u.cA.value.copy(C.abyss);
     draw();
   }
 
@@ -167,7 +189,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
   }
   const thinkTarget = () => (/\brv-(thinking|answer)\b/.test(root.className) ? THREE.MathUtils.degToRad(64) : 0);
   function advance(dt) {
-    clockT += dt;
+    clockT += dt; coreMat.uniforms.t.value = clockT;
     const k = 1 - Math.exp(-dt * 7);                                    // critically-damped-ish follow
     tilt.x += (tx - tilt.x) * k; tilt.y += (ty - tilt.y) * k;
     think += (thinkTarget() - think) * (1 - Math.exp(-dt * 6));
