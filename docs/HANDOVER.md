@@ -152,21 +152,18 @@ follows the mouse), the minimal "three zones" redesign.
 
 Checked against the code on 22 Dec. Highest value first:
 
-1. **The HUD keeps rendering behind maximised windows.** `rayo-overlay.py` pauses
-   on `visibility-notify-event`, but under GNOME's compositor that event never fires
-   (found 2 Dec). Rayo burns CPU when nobody can see it. Fix idea: detect coverage
-   another way (e.g. via the active window's geometry or Mutter's D-Bus), then pause.
-2. **The README is wrong in two places.** Line ~60 says the overlay is click-through
-   (it isn't, on purpose), and line ~113 says it pauses when covered and idles near
-   0% CPU (it doesn't; see 1). Fix the code or the text, then make them agree.
+1. **Pausing behind windows: built 22 Dec, needs the GNOME extension installed.**
+   `overlay/gnome-extension/rayo-cover@rayo` tells the overlay which monitors are
+   covered (GNOME shares this with nobody else). In an isolated GNOME session the page
+   went from about 24% of a core to under 1% when covered. The locked-screen path is
+   untested. On the real desktop it measured 0.3% of a core while covered (22 Dec). It needs a new check at each GNOME version (`shell-version`).
+2. **Fixed 22 Dec:** the README no longer says the overlay is click-through.
 3. **The CHANGELOG stops at 1.0.0 (26 Sep).** Everything since (R1–R8, Iron Man
    layer, startup, depth pass, the tick fix) is missing.
 4. **`docs/MOTION.md` is out of date.** §9 describes the removed dials and §10 the
    removed panel depth. There's no section on the startup sequence and gate, the
    depth pass, the repaint traps or the write-only-what-changed tick.
-5. **A misleading log line.** At every start the overlay tells the user to
-   `sudo apt install python3-gi-cairo` to get click-through, which would break the
-   HUD (see section 5). Reword it.
+5. **Fixed 22 Dec:** the start log no longer suggests installing the click-through bridge.
 6. **The pkill patterns in `start.sh`/`stop.sh` are fragile.** They kill any
    process whose command line mentions those names, editors and shells included.
    A pidfile would be safer.

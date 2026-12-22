@@ -432,7 +432,19 @@
   // ---- loops ---------------------------------------------------------------
   // One update per second. Bars glide via CSS transitions; no per-frame repaint
   // (that caused the info-panel flicker). The clock updates on its own second.
-  async function tick() { render(await fetchStats()); }
-  clock(); setInterval(clock, 1000);
+  // Covered by windows (rayo-idle, set by the overlay): nothing is drawn, not even the
+  // numbers; only the 5-minute history keeps recording (rayo:quiet). When it shows again
+  // everything catches up at once.
+  const root = document.documentElement, covered = () => root.classList.contains('rayo-idle');
+  async function tick() {
+    const d = await fetchStats();
+    if (covered()) window.dispatchEvent(new CustomEvent('rayo:quiet', { detail: d })); else render(d);
+  }
+  let wasCovered = covered();
+  new MutationObserver(() => {
+    const c = covered(); if (c === wasCovered) return;
+    wasCovered = c; if (!c) { clock(); tick(); }
+  }).observe(root, { attributes: true, attributeFilter: ['class'] });
+  clock(); setInterval(() => { if (!covered()) clock(); }, 1000);
   tick(); setInterval(tick, 1000);
 })();

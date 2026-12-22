@@ -1,0 +1,8 @@
+{
+  "uuid": "rayo-cover@rayo",
+  "name": "Rayo cover",
+  "description": "Tells the Rayo HUD when windows cover it, so it can stop drawing. It shares only which monitors are covered and whether the screen is locked: no window names or contents.",
+  "shell-version": ["49", "50"],
+  "session-modes": ["user", "unlock-dialog"],
+  "url": "https://github.com/GbadeboMotunrayo/Rayo"
+}

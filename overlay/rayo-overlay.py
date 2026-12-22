@@ -242,14 +242,14 @@ class Overlay(Gtk.Window):
         # screen hitch periodically.
 
         # --- pause animation when the HUD is fully covered by a window ---
-        # The HUD is a backdrop: when you maximise/stack a window over it you
-        # can't see it, so there's no point spending CPU spinning rings nobody
-        # can see (that's what kept the fan up). X11/XWayland delivers a
-        # VisibilityNotify when the window becomes fully obscured or exposed;
-        # we freeze the page on obscure and un-freeze on expose. Freezing takes
-        # the WebKit process to ~0% CPU.
-        self.add_events(Gdk.EventMask.VISIBILITY_NOTIFY_MASK)
-        self.connect("visibility-notify-event", self._on_visibility)
+        # The HUD is a backdrop: under your windows nobody can see it, so it stops
+        # drawing. X11's VisibilityNotify never fires under GNOME's compositor, so a
+        # small GNOME extension (overlay/gnome-extension) says which monitors are
+        # covered. Without it the HUD simply never pauses; calm mode still applies.
+        self._covered = self._locked = False
+        self._cover_sub = 0
+        Gio.bus_watch_name(Gio.BusType.SESSION, "tech.rayo.Cover", Gio.BusNameWatcherFlags.NONE,
+                           self._on_cover_up, self._on_cover_gone)
 
         # --- idle Bench: after N seconds with no keyboard/mouse, Bench rises
         # over your windows like a screensaver; any input sends it back ---
@@ -257,20 +257,43 @@ class Overlay(Gtk.Window):
         self._idle = None
         self.web.connect("load-changed", self._on_load_for_idle)
 
-    def _on_visibility(self, _w, event):
-        # FULLY_OBSCURED → nothing of the HUD is visible → freeze it.
-        # UNOBSCURED / PARTIALLY_OBSCURED → some of it shows → keep it alive.
-        try:
-            obscured = (event.state == Gdk.VisibilityState.FULLY_OBSCURED)
-        except Exception:
-            obscured = False
-        self._set_paused(obscured)
-        return False
+    def _on_cover_up(self, bus, _name, owner):
+        if self._cover_sub:
+            bus.signal_unsubscribe(self._cover_sub)
+        self._cover_sub = bus.signal_subscribe(
+            owner, "tech.rayo.Cover", "Changed", "/tech/rayo/Cover", None, Gio.DBusSignalFlags.NONE,
+            lambda _b, _s, _p, _i, _m, args: self._on_cover(*args.unpack()))
+
+        def _got(b, res):
+            try:
+                self._on_cover(*b.call_finish(res).unpack())
+            except Exception as e:
+                print(f"[rayo] cover: {e}", file=sys.stderr)
+        bus.call(owner, "/tech/rayo/Cover", "tech.rayo.Cover", "Get", None, None,
+                 Gio.DBusCallFlags.NONE, 2000, None, _got)
+        print("[rayo] pause when covered: on", flush=True)
+
+    def _on_cover_gone(self, bus, _name):
+        if bus is not None and self._cover_sub:
+            bus.signal_unsubscribe(self._cover_sub)
+        self._cover_sub = 0
+        self._on_cover([], False)             # never stay frozen because the extension went away
+
+    def _on_cover(self, monitors, locked):
+        self._covered = f"{self._geo[0]},{self._geo[1]}" in monitors
+        self._locked = locked
+        if locked:
+            self._hide_idle_bench()
+        self._sync_paused()
+
+    def _sync_paused(self):
+        self._set_paused((self._covered or self._locked) and not self._idle_bench)
 
     def _set_paused(self, paused):
         if paused == self._paused:
             return
         self._paused = paused
+        print("[rayo] covered: paused" if paused else "[rayo] in view: drawing", flush=True)
         # Toggle the .rayo-idle class the stylesheet uses to pause every
         # animation (animation-play-state:paused). WebKit then stops
         # re-compositing and the process idles at ~0% CPU.
@@ -288,7 +311,12 @@ class Overlay(Gtk.Window):
     # ~/.config/rayo/config.json (0 = off). Skipped while an app inhibits idle
     # (a video player, a presentation), so Bench never covers what you watch.
     def _on_load_for_idle(self, _web, event):
-        if event == WebKit2.LoadEvent.FINISHED and self._idle is None:
+        if event != WebKit2.LoadEvent.FINISHED:
+            return
+        if self._paused:                      # the page has just loaded: tell it again
+            self._paused = False
+            self._sync_paused()
+        if self._idle is None:
             self._setup_idle_bench()
 
     def _setup_idle_bench(self):
@@ -329,7 +357,7 @@ class Overlay(Gtk.Window):
             return
         wid = params[0]
         if wid == self._idle_watch and not self._idle_bench:
-            if self._idle_inhibited():
+            if self._locked or self._idle_inhibited():
                 return
             self._show_idle_bench()
         elif wid == self._active_watch:
@@ -340,7 +368,7 @@ class Overlay(Gtk.Window):
         self._idle_bench = True
         self.set_keep_below(False)
         self.set_keep_above(True)            # over your windows, like a screensaver
-        self._set_paused(False)
+        self._sync_paused()
         try:
             self.web.run_javascript("window.RayoControl && window.RayoControl.openBench()", None, None, None)
             self._active_watch = self._idle.call_sync(
@@ -360,6 +388,7 @@ class Overlay(Gtk.Window):
             pass
         self.set_keep_above(False)
         self.set_keep_below(True)            # back behind your windows
+        self._sync_paused()
         print("[rayo] active: Bench down", flush=True)
 
     def _on_policy(self, web, decision, dtype):
@@ -521,9 +550,8 @@ class Overlay(Gtk.Window):
             # The pycairo↔GI bridge (python3-gi-cairo) isn't installed, so we
             # can't hand GDK an empty input region. The overlay still shows and
             # works over app windows; only clicks on the bare desktop are caught.
-            print("[rayo] click-through disabled — for it, install the bridge:\n"
-                  "        sudo apt install python3-gi-cairo\n"
-                  "      then restart the overlay.", file=sys.stderr)
+            # Rayo relies on this: its launchers and reactor need the clicks.
+            print("[rayo] the HUD takes clicks (as intended)", flush=True)
 
 
 def _install_snapshot(win):

@@ -128,15 +128,16 @@
     say('bt-cpu', 'cpu', (v) => `${Math.round(v)}%`); say('bt-mem', 'mem', (v) => `${Math.round(v)}%`);
     say('bt-temp', 'temp', (v) => `${Math.round(v)}°C`); say('bt-down', 'down', rate);
   }
-  function sample(d) {
+  function sample(d, quiet) {
     const now = { cpu: d.cpu, mem: d.mem, temp: d.cpu_temp, down: d.down, up: d.up };
     for (const k in now) if (now[k] != null) (sum[k] = sum[k] || []).push(+now[k]);
     if (++ticks > 2 && ticks % EVERY) return;                       // the first two show at once, then every 5 s
     for (const k in sum) { if (!sum[k].length) continue; hist[k].push(sum[k].reduce((a, b) => a + b, 0) / sum[k].length); if (hist[k].length > N) hist[k].shift(); sum[k] = []; }
-    paint(false);
+    if (!quiet) paint(false);
   }
   if (bench) new MutationObserver(() => paint(true)).observe(bench, { attributes: true, attributeFilter: ['class'] });
 
   clock();
+  addEventListener('rayo:quiet', (e) => sample(e.detail || {}, true));          // covered: record, draw nothing
   addEventListener('rayo:data', (e) => { const d = e.detail || {}; next = d.next_event || null; clock(); weather(d); details(d); sample(d); });
 })();

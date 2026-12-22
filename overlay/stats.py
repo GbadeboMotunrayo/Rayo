@@ -679,6 +679,21 @@ def start_checks():
 
 
 # SYS: one honest word for the machine, from this tick's readings
+# Every change of word wakes the HUD for a minute, so readings that hover on a limit must
+# not flip it: memory leaves "full" only below 88, and a new word has to hold for 10 s
+# (heat and low power show at once).
+_sys = {"word": None, "next": None, "n": 0}
+
+def steady_state(cpu, mem, temp, batt, charging):
+    if _sys["word"] == "MEMORY FULL" and mem >= 88:
+        mem = max(mem, 92)
+    w = sys_state(cpu, mem, temp, batt, charging)
+    _sys["n"] = _sys["n"] + 1 if w == _sys["next"] else 1
+    _sys["next"] = w
+    if _sys["word"] is None or w in ("HOT", "LOW POWER") or _sys["n"] >= 10:
+        _sys["word"] = w
+    return _sys["word"]
+
 def sys_state(cpu, mem, temp, batt, charging):
     if temp is not None and temp >= 92:
         return "HOT"
@@ -720,7 +735,7 @@ def sample():
         "batt_status": batt_status, "batt_min": batt_min,
         "fan": fan_rpm, "fan_max": fan_max, "fan_label": fan_label,
         "cpu_temp": temp,
-        "sys_state": sys_state(cpu, mem_p, temp, batt, charging),
+        "sys_state": steady_state(cpu, mem_p, temp, batt, charging),
         "link": link_state(iface),
         **_threat, **_office, **_cal, **_near,
         "down": down, "up": up, "signal": signal,

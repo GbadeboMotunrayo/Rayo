@@ -57,7 +57,7 @@ git clone https://github.com/GbadeboMotunrayo/Rayo.git
 cd Rayo && ./start.sh
 ```
 
-`start.sh` sets a clean backdrop and mounts the transparent, click-through
+`start.sh` sets a clean backdrop and mounts the transparent, clickable
 overlay behind your windows. Turn it off with `./stop.sh`. The installer also
 offers to start Rayo at every login.
 
@@ -109,8 +109,10 @@ overlay/stats.py  ── writes ──▶  hud/stats.json  ── polled 1s ─�
   hub; `hud.js` renders the live data.
 - `overlay/stats.py` is the only backend: no pip installs, standard library
   only, reads `/proc` and `/sys` once a second.
-- `overlay/rayo-overlay.py` hosts the HUD as a transparent desktop window and
-  pauses it when covered, so it idles near 0% CPU.
+- `overlay/rayo-overlay.py` hosts the HUD as a transparent desktop window. With the
+  small GNOME extension in `overlay/gnome-extension` (GNOME 49 and 50; run its
+  `install.sh`, then log out and in once) it stops drawing while windows cover it or
+  the screen is locked. Without it, the HUD keeps drawing behind your windows.
 
 ## Roadmap
 
