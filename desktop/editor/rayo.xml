@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RAYO for Text Editor and other GtkSourceView 5 apps. Same inks as the HUD; code colours
+     follow the Rayo terminal palette, so a file looks the same in both. -->
+<style-scheme id="rayo" name="RAYO" version="1.0">
+  <author>MG</author>
+  <description>Near-black page, paper text, ice accents</description>
+  <metadata><property name="variant">dark</property></metadata>
+
+  <color name="page" value="#070a0e"/><color name="raised" value="#0d141a"/><color name="line" value="#111d25"/>
+  <color name="paper" value="#d0e0e8"/><color name="bright" value="#e9f9ff"/><color name="muted" value="#7d909e"/>
+  <color name="ice" value="#78d2ee"/><color name="ice2" value="#a6ecff"/><color name="blue" value="#6bbee0"/>
+  <color name="gold" value="#e0bd6b"/><color name="green" value="#63d89b"/><color name="purple" value="#c09be8"/>
+  <color name="red" value="#ff8a8e"/><color name="select" value="#1f4c5c"/>
+
+  <style name="text" foreground="paper" background="page"/>
+  <style name="selection" foreground="bright" background="select"/>
+  <style name="cursor" foreground="ice"/>
+  <style name="secondary-cursor" foreground="muted"/>
+  <style name="current-line" background="raised"/>
+  <style name="line-numbers" foreground="#5f7482" background="page"/>
+  <style name="current-line-number" foreground="ice" background="raised" bold="true"/>
+  <style name="background-pattern" background="#0b1117"/>
+  <style name="right-margin" foreground="ice" background="ice"/>
+  <style name="draw-spaces" foreground="#33444f"/>
+  <style name="bracket-match" foreground="bright" background="#24505f" bold="true"/>
+  <style name="bracket-mismatch" foreground="#ffffff" background="#8f2c30"/>
+  <style name="search-match" foreground="#1c1503" background="gold"/>
+
+  <style name="def:comment" foreground="muted" italic="true"/>
+  <style name="def:string" foreground="green"/>
+  <style name="def:special-char" foreground="gold"/>
+  <style name="def:keyword" foreground="ice" bold="true"/>
+  <style name="def:statement" foreground="ice" bold="true"/>
+  <style name="def:type" foreground="blue"/>
+  <style name="def:function" foreground="ice2"/>
+  <style name="def:identifier" foreground="paper"/>
+  <style name="def:constant" foreground="gold"/>
+  <style name="def:number" foreground="gold"/>
+  <style name="def:boolean" foreground="gold"/>
+  <style name="def:builtin" foreground="purple"/>
+  <style name="def:preprocessor" foreground="purple"/>
+  <style name="def:operator" foreground="paper"/>
+  <style name="def:heading" foreground="ice" bold="true"/>
+  <style name="def:strong-emphasis" foreground="bright" bold="true"/>
+  <style name="def:emphasis" foreground="paper" italic="true"/>
+  <style name="def:inline-code" foreground="gold"/>
+  <style name="def:preformatted-section" foreground="gold"/>
+  <style name="def:list-marker" foreground="ice" bold="true"/>
+  <style name="def:link-text" foreground="blue"/>
+  <style name="def:link-destination" foreground="muted" underline="single"/>
+  <style name="def:underlined" underline="single"/>
+  <style name="def:deletion" strikethrough="true"/>
+  <style name="def:insertion" underline="single"/>
+  <style name="def:error" foreground="red" underline="error"/>
+  <style name="def:warning" foreground="gold" underline="error"/>
+  <style name="def:note" foreground="ice" bold="true"/>
+  <style name="diff:added-line" foreground="green"/>
+  <style name="diff:removed-line" foreground="red"/>
+  <style name="diff:changed-line" foreground="gold"/>
+</style-scheme>

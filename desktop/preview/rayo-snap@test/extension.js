@@ -44,6 +44,8 @@ export default class extends Extension {
     await step('5-volume', async () => Main.osdWindowManager.showAll(Gio.ThemedIcon.new('audio-volume-high-symbolic'), 'Speakers', 0.6, 1));
     await step('6-overview', async () => Main.overview.show(), () => Main.overview.hide());
     await step('7-app-grid', async () => Main.overview.showApps(), () => Main.overview.hide());
+    const app = GLib.getenv('SNAP_APP');                                          // e.g. "rhythmbox"
+    if (app) await step('9-app', async () => { GLib.spawn_command_line_async(app); await wait(4500); });
     console.log('SNAP done'); global.context.terminate();
   }
 }
