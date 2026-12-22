@@ -24,8 +24,14 @@ if [[ "$1" != "--keep-wallpaper" ]] && command -v gsettings >/dev/null; then
 fi
 
 # 3. launch the overlay detached so it survives this terminal
-#    (it starts the stats bridge itself)
-setsid python3 "$DIR/overlay/rayo-overlay.py" </dev/null >/tmp/rayo-overlay.log 2>&1 &
+#    (it starts the stats bridge itself). It also gets a systemd scope of its own: without
+#    one it counts as part of whatever app ran this script, and when Ubuntu closes that app
+#    for using too much memory, the HUD is closed with it (happened 22 Dec 2026).
+OWN=()
+if command -v systemd-run >/dev/null && systemd-run --user --scope --quiet true 2>/dev/null; then
+  OWN=(systemd-run --user --scope --quiet --collect --unit="rayo-hud-$$")
+fi
+"${OWN[@]}" setsid python3 "$DIR/overlay/rayo-overlay.py" </dev/null >/tmp/rayo-overlay.log 2>&1 &
 disown 2>/dev/null || true
 sleep 1
 
