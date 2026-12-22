@@ -10,6 +10,12 @@ backed up first (`~/.local/share/rayo/desktop-backup`).
 | `./install.sh --undo-shell` | Only the top bar and menus go back |
 | `./install.sh --undo` | Everything goes back |
 
+**Login screen** (`login/`, the only part that needs sudo): `login/login-screen.sh build`, then
+`sudo login/login-screen.sh apply`. It adds a file beside Ubuntu's and switches to it with
+`update-alternatives`; Ubuntu's own is never changed. Undo with `sudo rayo-login-undo`, which
+also works from a text console if the login screen never appears (Ctrl+Alt+F3, then your
+username and password; Ctrl+Alt+F2 goes back to the desktop). Build and apply again after a GNOME upgrade.
+
 Needs: Ubuntu's Yaru shell theme (`--shell`), the User Themes extension enabled, the
 Tela-nord icons in `~/.icons`, Orchis-Teal-Dark-Compact in `~/.themes`, and Pillow. The shell theme and icons are generated on your machine from
 the copies you have, so run `--shell` again after a GNOME upgrade. Close apps before
