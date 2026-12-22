@@ -1,0 +1,47 @@
+
+/* ---- RAYO layer: the HUD's signatures on top of the recoloured shell ---- */
+#panel { background-color: rgba(6, 8, 11, 0.86); color: #d0e0e8; font-family: "JetBrains Mono"; font-weight: 600; font-size: 10pt;
+  box-shadow: inset 0 -1px 0 0 rgba(120, 210, 238, 0.22); }
+#panel .panel-button { border-radius: 99px; color: #d0e0e8; }
+#panel .panel-button:hover { color: #e9f9ff; box-shadow: inset 0 0 0 100px rgba(120, 210, 238, 0.10); }
+#panel .panel-button:active, #panel .panel-button:checked { color: #a6ecff; box-shadow: inset 0 0 0 100px rgba(120, 210, 238, 0.16); }
+.popup-menu-content, .quick-settings, .datemenu-popover, .modal-dialog, .candidate-popup-content, .switcher-list, .notification-banner {
+  background-color: #0b1016; border: 1px solid rgba(120, 210, 238, 0.22); border-radius: 24px; }
+.quick-toggle, .icon-button, .button { border-radius: 99px; }
+.modal-dialog, .notification-banner { border-radius: 20px; }
+.quick-toggle:checked { color: #05202a; background-color: #78d2ee; }
+.message { border-radius: 18px; background-color: #111a21; }
+.osd-window { background-color: rgba(11, 16, 22, 0.94); border: 1px solid rgba(120, 210, 238, 0.26); border-radius: 99px; color: #d0e0e8; }
+.search-entry { border-radius: 99px; background-color: #111a21; border: 1px solid rgba(120, 210, 238, 0.22); }
+.calendar .calendar-today { background-color: #78d2ee; color: #05202a; }
+.unlock-dialog-clock .unlock-dialog-clock-time { font-family: "JetBrains Mono"; font-weight: 800; color: #e9f9ff; }
+.unlock-dialog-clock .unlock-dialog-clock-date { font-family: "JetBrains Mono"; color: #78d2ee; }
+/* volume/brightness pop-up: ice bar, and clear of the dock */
+.osd-window { margin-bottom: 9em; }
+.osd-window .level { -barlevel-active-background-color: #78d2ee; -barlevel-background-color: rgba(120, 210, 238, 0.18); }
+/* overview: the workspace gets a lit edge so it stands off the dark background */
+.workspace-background { border: 1px solid rgba(120, 210, 238, 0.34); box-shadow: 0 12px 36px 2px rgba(0, 0, 0, 0.6); }
+/* calendar: only today is marked; the other days are plain numbers until hovered */
+.calendar .calendar-day, .calendar .calendar-day-heading { background-color: transparent; border-color: transparent; box-shadow: none; }
+.calendar .calendar-day:hover, .calendar .calendar-day:focus { background-color: rgba(120, 210, 238, 0.14); }
+.calendar .calendar-day.calendar-today, .calendar .calendar-day.calendar-today:hover { background-color: #78d2ee; color: #05202a; }
+.calendar .calendar-day-heading { background-color: transparent !important; box-shadow: none !important; }
+#panel .panel-button.clock-display:hover, #panel .panel-button.clock-display:active, #panel .panel-button.clock-display:checked { box-shadow: none; }
+#panel .panel-button.clock-display .clock { border-radius: 99px; }
+#panel .panel-button.clock-display:hover .clock { box-shadow: inset 0 0 0 100px rgba(120, 210, 238, 0.10); background-color: transparent; }
+#panel .panel-button.clock-display:active .clock, #panel .panel-button.clock-display:checked .clock { box-shadow: inset 0 0 0 100px rgba(120, 210, 238, 0.16); background-color: transparent; }
+/* soft inner surfaces, and quiet calendar controls */
+.events-button, .world-clocks-button, .weather-button { border-radius: 18px; background-color: #121d25; }
+.calendar .calendar-month-header .calendar-month-label, .calendar .calendar-month-header .pager-button { background-color: transparent; box-shadow: none; }
+.calendar .calendar-month-header .pager-button:hover { background-color: rgba(120, 210, 238, 0.14); }
+.datemenu-today-button .day-label { color: #78d2ee; }
+.datemenu-today-button .date-label { color: #e9f9ff; }
+.notification-button, .notification-banner .notification-button { border-radius: 99px; background-color: rgba(120, 210, 238, 0.13); box-shadow: none; color: #e9f9ff; }
+.notification-button:hover { background-color: rgba(120, 210, 238, 0.24); }
+/* Wi-Fi-style tiles are two halves: round the outside, keep the join straight */
+.quick-toggle-has-menu { border-radius: 99px; }
+.quick-toggle-has-menu .quick-toggle:ltr { border-radius: 99px 0 0 99px; }
+.quick-toggle-has-menu .quick-toggle:rtl { border-radius: 0 99px 99px 0; }
+.quick-toggle-has-menu .quick-toggle-menu-button:ltr { border-radius: 0 99px 99px 0; }
+.quick-toggle-has-menu .quick-toggle-menu-button:rtl { border-radius: 99px 0 0 99px; }
+.quick-toggle-menu { background-color: #16232c; border-radius: 20px; }

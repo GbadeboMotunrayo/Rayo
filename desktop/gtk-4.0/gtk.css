@@ -1,0 +1,104 @@
+/* RAYO for GTK 4 / libadwaita apps (Files, Settings, Text Editor, Calculator, Ptyxis...).
+   A thin layer on GNOME's own stylesheet: colours through libadwaita's variables, plus a
+   few Rayo signatures (lit edge, a flowing sidebar tab, mono titles). It does
+   not replace the toolkit's CSS, so a GNOME update can't leave apps half-styled.
+   Colours are the HUD's tokens: herohud/hud/themes/rayo/theme.json. */
+:root {
+  --accent-bg-color: #78d2ee;
+  --accent-fg-color: #05202a;
+  --accent-color: #8fdcf4;
+
+  --window-bg-color: #0a0e13;
+  --window-fg-color: #d0e0e8;
+  --view-bg-color: #070a0e;
+  --view-fg-color: #d0e0e8;
+
+  --headerbar-bg-color: #0a0e13;
+  --headerbar-fg-color: #d0e0e8;
+  --headerbar-backdrop-color: #080b0f;
+  --headerbar-border-color: rgb(120 210 238 / .16);
+  --headerbar-shade-color: rgb(0 0 0 / .5);
+  --headerbar-darker-shade-color: rgb(0 0 0 / .7);
+
+  --sidebar-bg-color: #0d141a;
+  --sidebar-fg-color: #d0e0e8;
+  --sidebar-backdrop-color: #0b1116;
+  --sidebar-border-color: rgb(120 210 238 / .10);
+  --sidebar-shade-color: rgb(0 0 0 / .4);
+  --secondary-sidebar-bg-color: #0b1116;
+  --secondary-sidebar-fg-color: #d0e0e8;
+  --secondary-sidebar-backdrop-color: #0a0f14;
+  --secondary-sidebar-border-color: rgb(120 210 238 / .08);
+
+  --card-bg-color: rgb(120 210 238 / .055);
+  --card-fg-color: #d0e0e8;
+  --card-shade-color: rgb(0 0 0 / .4);
+  --dialog-bg-color: #0e151b;
+  --dialog-fg-color: #d0e0e8;
+  --popover-bg-color: #111a21;
+  --popover-fg-color: #d0e0e8;
+  --popover-shade-color: rgb(0 0 0 / .4);
+  --thumbnail-bg-color: #111a21;
+  --thumbnail-fg-color: #d0e0e8;
+  --overview-bg-color: #070a0e;
+  --overview-fg-color: #d0e0e8;
+
+  --destructive-bg-color: #c9353b;
+  --destructive-fg-color: #ffffff;
+  --destructive-color: #ff8a8e;
+  --error-bg-color: #c9353b;
+  --error-fg-color: #ffffff;
+  --error-color: #ff8a8e;
+  --warning-bg-color: #c9a24b;
+  --warning-fg-color: #1c1503;
+  --warning-color: #e0be70;
+  --success-bg-color: #4fb98a;
+  --success-fg-color: #04170e;
+  --success-color: #7fe3b0;
+
+}
+
+/* the HUD's instrument lettering on window titles only; body text stays Inter */
+headerbar .title { font-family: "JetBrains Mono"; font-weight: 700; font-size: .92em; letter-spacing: .4px; }
+
+/* lit top edge: every window and floating surface catches the same light */
+window.csd { box-shadow: 0 0 0 1px rgb(120 210 238 / .18), 0 14px 40px rgb(0 0 0 / .65); }
+window.csd:backdrop { box-shadow: 0 0 0 1px rgb(120 210 238 / .09), 0 8px 24px rgb(0 0 0 / .5); }
+popover > contents { border: 1px solid rgb(120 210 238 / .20); }
+
+/* sidebars in every app: soft rounded rows */
+.navigation-sidebar > row { border-radius: 12px; }
+.navigation-sidebar > row:hover { background-color: rgb(120 210 238 / .07); }
+.navigation-sidebar > row:selected { background-color: rgb(120 210 238 / .15); color: #a6ecff; font-weight: 700; }
+.navigation-sidebar > row image { color: #7fa9b8; }
+.navigation-sidebar > row:selected image { color: #78d2ee; }
+
+/* Files: the sidebar is a floating card, and the selected place is a tab that flows into
+   the file area. Rows are 54px and overlap by 8px each side: the tab body is the middle
+   38px, and the two 8px corners at the right edge are the outward curves. Drawn with
+   gradients, not image files, so nothing can go missing while an app is open. */
+.nautilus-window .sidebar-pane, .nautilus-window .sidebar-pane:backdrop,
+.nautilus-window .sidebar-pane headerbar { background-color: var(--view-bg-color); border: none; box-shadow: none; }
+.nautilus-window .sidebar-pane placessidebar { background: none; }
+.nautilus-window .sidebar-pane placessidebar > scrolledwindow { margin: 0 0 8px 8px; border-radius: 16px; background-color: #121d25; }
+.nautilus-window .sidebar-pane placessidebar .navigation-sidebar { background: none; padding: 12px 0; }
+.nautilus-window .sidebar-pane placessidebar .navigation-sidebar > separator { background: none; }
+.nautilus-window .sidebar-pane placessidebar .navigation-sidebar > row {
+  min-height: 54px; margin: -8px 0; padding: 0; border-radius: 0; background: none; outline: none; box-shadow: none; transition: none; }
+.nautilus-window .sidebar-pane placessidebar .navigation-sidebar > row > revealer { padding: 0 0 0 8px; }
+.nautilus-window .sidebar-pane placessidebar .navigation-sidebar > row > revealer > box { min-height: 38px; margin: 8px 0; padding: 0 8px 0 12px; border-radius: 16px 0 0 16px; }
+.nautilus-window .sidebar-pane placessidebar .navigation-sidebar > row:hover:not(:selected) label { color: #ffffff; }
+.nautilus-window .sidebar-pane placessidebar .navigation-sidebar > row:hover:not(:selected) image { color: #a6ecff; }
+.nautilus-window .sidebar-pane placessidebar .navigation-sidebar > row:selected {
+  background-image: radial-gradient(circle at top left, transparent 7.5px, var(--view-bg-color) 8.2px),
+                    radial-gradient(circle at bottom left, transparent 7.5px, var(--view-bg-color) 8.2px);
+  background-size: 8px 8px; background-repeat: no-repeat; background-position: right top, right bottom; }
+.nautilus-window .sidebar-pane placessidebar .navigation-sidebar > row:selected > revealer > box { background-color: var(--view-bg-color); }
+
+.card, list.boxed-list { border-radius: 14px; }
+popover > contents { border-radius: 14px; }
+
+selection, text selection { background-color: rgb(120 210 238 / .32); color: #ffffff; }
+scrollbar slider { background-color: rgb(120 210 238 / .34); }
+scrollbar slider:hover { background-color: rgb(120 210 238 / .6); }
+tooltip.background { background-color: #111a21; color: #d0e0e8; border: 1px solid rgb(120 210 238 / .22); border-radius: 9px; }
