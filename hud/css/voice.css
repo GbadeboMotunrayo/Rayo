@@ -1,0 +1,64 @@
+/* ============================================================
+   VOICE STAGE (22 Dec 2026) — loaded last. How the HUD behaves while Rayo talks.
+   The reactor keeps the centre. It rises a little, the words open beneath it, and when
+   she talks about a panel a beam runs there from the reactor's rim (core/focus.js),
+   that panel is framed and the rest dim.
+     listening  the reactor leans in and swells with your voice, rings slow down
+     thinking   the rings tip back and spin up
+     acting     a ring of light leaves the reactor, the coils fire one after another
+     speaking   the rings face you again, the core pulses with her voice
+   Every movement here is one-off: nothing loops (docs/MOTION.md).
+   ============================================================ */
+/* `scale` also scales the reactor's own -50% centring, so each size needs its offset back (280px x the change) */
+html.rv-answer{--corner-x:-39px;--corner-y:-109px}
+html.rv-listening:not(.rv-answer) .reactor{translate:11px 11px}
+html.rv-answer .reactor{scale:.86}
+/* the rings tip only while she thinks; while she answers they face you */
+html.rv-answer:not(.rv-thinking) .reactor :is(.ring,.blades,.vmeter),
+html[data-theme="tron"].rv-answer:not(.rv-thinking) .sig-globe{rotate:1 -.3 0 0deg}
+html.rv-answer:not(.rv-thinking) .reactor .cardinal{opacity:1}
+html.rv-answer .comms{top:206px}
+
+/* the words, under the reactor */
+.vgrid{top:766px;width:984px;margin-left:-492px;grid-template-columns:206px 1fr 240px;gap:14px}
+.vg-you .vg-v{font-size:14px;-webkit-line-clamp:5}
+.vg-rayo .vg-v{font-size:18px;line-height:1.5;min-height:81px;-webkit-line-clamp:6}
+.vg-facts{display:none}
+.vg-state.has-facts .vg-facts{display:block}
+.vg-state.has-facts :is(.vg-v,.vg-aux){display:none}
+.vg-facts div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-family:var(--font-mono);height:28px}
+.vg-facts div + div{box-shadow:0 -1px 0 rgb(var(--ice-rgb) / .1)}
+.vg-facts span{flex:none;max-width:126px;font-size:12px;color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vg-facts b{font-size:15px;font-weight:500;color:var(--ice-bright);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+/* the beam: a crisp line with a soft one beside it, drawn once from rim to panel */
+.beam{position:absolute;inset:0;width:1920px;height:1200px;z-index:3;pointer-events:none;overflow:visible;
+  opacity:0;visibility:hidden;transition:opacity var(--dur-exit) var(--ease-exit),visibility 0s linear var(--dur-exit)}
+html.rv-focus .beam{opacity:1;visibility:visible;transition:none}
+.beam path,.beam circle{fill:none;stroke:var(--ice-hi);vector-effect:non-scaling-stroke}
+.beam .soft{stroke:rgb(var(--ice-rgb) / .2);stroke-width:9}
+.beam .line{stroke-width:2}
+.beam :is(.soft,.line){stroke-dasharray:1;stroke-dashoffset:1}
+.beam.go :is(.soft,.line){stroke-dashoffset:0;transition:stroke-dashoffset .42s cubic-bezier(.3,0,.15,1)}
+.beam .dot{fill:var(--ice-hi);stroke:none}
+.beam .frame{fill:rgb(var(--ice-rgb) / .07);stroke-width:1.5;opacity:0}
+.beam .end{opacity:0}
+.beam.go :is(.frame,.end){opacity:1;transition:opacity .22s ease-out .34s}
+
+/* everything she is not talking about steps back */
+.stage > :is(.clock,.vitals,#pwr,.netblk,.cooling,.worb,.launch,.office,.powerbtns){transition:opacity .25s ease-out}
+html.rv-focus .stage > :is(.clock,.vitals,#pwr,.netblk,.cooling,.worb,.launch,.office,.powerbtns):not(.lit){opacity:.42}
+
+/* acting: one ring of light leaves the reactor */
+.actring{position:absolute;left:960px;top:600px;width:480px;height:480px;margin:-240px 0 0 -240px;border-radius:50%;
+  border:2px solid var(--ice-hi);opacity:0;pointer-events:none;z-index:1}
+html.rv-acting .actring{animation:actRing .75s cubic-bezier(.2,.7,.2,1) 1}
+@keyframes actRing{0%{opacity:.95;transform:scale(.42)}100%{opacity:0;transform:scale(1.55)}}
+html.rv-acting .topstrip .vstate{color:var(--ice-hi)}
+html.rv-acting .comms{opacity:1;visibility:visible}
+
+@media (prefers-reduced-motion:reduce){
+  html.rv-listening:not(.rv-answer) .reactor{translate:none}
+  .beam.go :is(.soft,.line),.beam.go :is(.frame,.end){transition:none}
+  html.rv-acting .actring{animation:none}
+}

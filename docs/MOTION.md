@@ -142,7 +142,14 @@ These follow the Iron Man HUD designers' principles: the HUD is a character, it 
 - **Reactor:** a glass core in a dark collar with 12 lit coils. Same ring speeds and the same 10 fps beat.
 - **Measured** side by side, old against new, WebKit process, both start orders: active 37.3 → 39.3% and 25.8 → 26.5% of a core; calm 7.1 → 5.3% and 6.9 → 6.3%.
 
-## 12. Checking a change
+## 12. The voice stage (22 Dec 2026)
+
+- **The beam** (`core/focus.js`) is one SVG path drawn once with a dash offset: a short, user-triggered exception to "transform and opacity only". Never loop it. It works out its route from where the panel really is.
+- **Voice level** is written to `.reactor`, never `<html>`. On `<html>` it re-styled the whole page 12 times a second: 93% of a core while speaking, 55% after moving it.
+- **`scale` also scales the reactor's own -50% centring.** Any new size needs a matching `translate`, or it drifts right and down.
+- **While a voice moves the core** the reactor draws at 15 fps.
+
+## 13. Checking a change
 
 1. `./run.sh` and open `http://localhost:8099`. Click the hub once, twice and three times. Press **Esc** to cancel the countdown.
 2. Check all four themes (`?theme=rayo|cyberpunk|cyborg|tron`).

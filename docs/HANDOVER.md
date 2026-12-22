@@ -117,6 +117,14 @@ follows the mouse), the minimal "three zones" redesign.
   before viewing) and `kill -USR2 <pid>` toggles the Bench. Restart normally afterwards.
 - The HUD's CSP blocks inline `<script>`: put scripts in files.
 
+`RAYO_SNAP=voice` does the same and plays the scripted voice demo, so the beam and briefing can be checked in the real window.
+
+### The voice brain (22 Dec 2026)
+- `senses.py` reads, `agent.py` decides (Groq), `tools.py` acts, `voice.py` `converse()`/`tell()` speak. Only `agent.think` may fall back; actions never run twice.
+- MG approved sending laptop figures and app names to Groq **only** when asked about the laptop. Calendar and Office text must never reach a model.
+- The free Groq plan allows about six of these requests a minute; bursts wait 7 to 20 s.
+- Test with made-up figures and stub `commands.execute`: a real test run would open apps.
+
 ### Measuring CPU fairly
 - Single readings of the running overlay are unreliable. On battery or in
   power-saver the same code read anywhere from 27% to 56%.

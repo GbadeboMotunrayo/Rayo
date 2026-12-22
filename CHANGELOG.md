@@ -3,6 +3,18 @@
 All notable changes to Rayo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com); versions follow semver.
 
+## Unreleased
+
+### Added
+- **She knows:** laptop questions are answered from live figures, heaviest apps included (`overlay/senses.py`).
+- **She acts:** natural requests, up to three at once, from a fixed list of safe tools (`overlay/agent.py`).
+- **She points:** a beam to the panel she is talking about, with its figures (`hud/core/focus.js`, `hud/css/voice.css`).
+- **"Brief me":** weather, calendar, Office and laptop, panel by panel. Works offline.
+
+### Changed
+- The reactor keeps the centre while she answers, and moves differently for listening, thinking, acting and speaking.
+- Speaking costs about 55% of a core instead of 93% (the voice level no longer re-styles the whole page).
+
 ## [1.0.0] - 2026-09-26
 
 First stable release. Rayo is a themeable, animated, interactive HUD that runs

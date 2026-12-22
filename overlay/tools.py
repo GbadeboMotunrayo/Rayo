@@ -32,6 +32,7 @@ TOOLS = [
     {"name": "status", "description": "A short system report: battery, temperature, memory and weather.", "params": {}},
 ]
 NAMES = {t["name"] for t in TOOLS}
+SAFE_KINDS = commands.MULTI_OK                    # the same everyday commands you can chain by voice; never power
 
 
 def schema():
@@ -121,6 +122,9 @@ def run(calls):
             p = to_plan(name, args)
             if p["kind"] in ("ask", "none", "refuse", "brain"):      # nothing safe to do with it
                 done.append(p["msg"] if p["kind"] != "brain" else "I didn't understand that")
+                continue
+            if p["kind"] not in SAFE_KINDS and not (name == "open" and p["kind"] == "argv"):                          # belt and braces: whatever the words resolved to
+                done.append("I can't do that")
                 continue
             msg, hud = commands.execute(p)
             done.append(msg)

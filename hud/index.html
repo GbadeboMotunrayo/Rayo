@@ -1255,6 +1255,7 @@ html.boot-go .stage > :is(.topstrip,.clock,.vitals,#pwr,.netblk,.baseline,.cooli
 html.boot-go .stage > .radar{animation:bootFade .7s ease-out 3.1s backwards}
 </style>
 <link rel="stylesheet" href="css/instrument.css">
+<link rel="stylesheet" href="css/voice.css">
 <script src="core/obs-fix.js"></script>
 </head>
 <body>
@@ -1355,7 +1356,7 @@ html.boot-go .stage > .radar{animation:bootFade .7s ease-out 3.1s backwards}
   <div class="vgrid" id="vgrid" aria-live="polite">
     <section class="vg-card vg-you"><div class="vg-k">YOU</div><div class="vg-v" id="vg-you"></div></section>
     <section class="vg-card vg-rayo"><div class="vg-k">RAYO</div><div class="vg-v" id="vg-rayo"></div></section>
-    <section class="vg-card vg-state"><div class="vg-k">STATUS</div><div class="vg-v" id="vg-state">—</div><div class="vg-aux" id="vg-brain"></div></section>
+    <section class="vg-card vg-state"><div class="vg-k" id="vg-state-k">STATUS</div><div class="vg-v" id="vg-state">—</div><div class="vg-aux" id="vg-brain"></div><div class="vg-facts" id="vg-facts"></div></section>
   </div>
 
   <div class="hubmenu" id="hubmenu" aria-hidden="true"></div>
@@ -1509,6 +1510,7 @@ html.boot-go .stage > .radar{animation:bootFade .7s ease-out 3.1s backwards}
 <script src="core/theme.js"></script>
 <script src="core/instruments.js"></script>
 <script src="core/hud.js"></script>
+<script src="core/focus.js"></script>
 <script src="core/voice.js"></script>
 <script src="core/control.js"></script>
 <script src="core/calm.js"></script>

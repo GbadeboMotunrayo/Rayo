@@ -526,9 +526,20 @@ def resolve(text):
         when = next((w for w in ("tonight", "tomorrow", "today", "this evening", "this morning", "later")
                      if w in t), "now")
         return plan("weather", when, "checking the weather")
+    if re.search(r"^(brief me|give me (a|my|the) (brief|briefing|rundown)|(my |the )?(morning |daily |evening )?briefing|catch me up|what did i miss|run me through (my|the) day)\b", t):
+        return plan("brief")
+    if re.search(r"\b(keep|make) my (readings|figures|laptop) (private|local|to yourself)\b", t):
+        return plan("share", False, "okay. your laptop's figures stay on the laptop from now on")
+    if re.search(r"\b(you can |)share my (readings|figures)\b", t):
+        return plan("share", True, "okay, I'll use your laptop's figures when you ask about it")
+    if re.search(r"\b(calendar|schedule|appointments?|agenda|meetings?)\b", t) and re.match(r"^(check|read|any|do i have|show|what|whats|what's|when|tell me|my)\b", t) \
+            or re.fullmatch(r"(what's|whats|what is) next( today| tomorrow)?|what do i have (on )?(today|tomorrow)", t):
+        return plan("sense", "agenda")
+    if re.search(r"^(who|what) needs me\b|^(how is|how's|hows|check|check on) (my|the) (office|staff|team)\b|^(office|staff) (status|report)$", t):
+        return plan("sense", "office")
     # things Rayo can't reach yet: say so plainly instead of letting the brain guess
-    if re.match(r"^(check|read|any|do i have|send|reply|show|whats on|what's on|what is on)\b.*\b(e ?mails?|mail|inbox|messages?|whatsapp|calendar|meetings?|schedule)\b", t):
-        return plan("say", msg="I can't reach your email, messages or calendar yet. that's coming soon")
+    if re.match(r"^(check|read|any|do i have|send|reply|show|whats on|what's on|what is on)\b.*\b(e ?mails?|mail|inbox|messages?|whatsapp)\b", t):
+        return plan("say", msg="I can't reach your email or messages yet. that's coming soon")
     # the brain: "ask …", "tell me …", "explain …", or a long question
     m = re.match(r"^(?:ask|question|ask (?:you|the brain)|i have a question)\s*(.*)$", t)
     if m and m.group(1):
@@ -867,6 +878,9 @@ def execute(p):
             import chats
             w, sk, total = chats.export_all()
             msg = f"done. {total} conversations are in your vault, {w} updated" if total else "I couldn't find any chats to export"
+        elif k == "share":
+            import config
+            config.set("cloud", "share_readings", bool(a))
         elif k == "cloudprovider":
             import config
             config.set("cloud", "provider", a)

@@ -642,7 +642,8 @@ def _events_from_ics(text):
         for occ in _occurrences(when, rr.group(1).strip(), ex, view):
             yield occ, allday, title
 
-def _check_calendar():
+def events_ahead():
+    """([(when, all day, title)] for the next 36 hours, number of connected calendars)."""
     now = datetime.now().astimezone()
     soon = []
     for f in glob.glob(os.path.expanduser("~/.local/share/evolution/calendar/*/calendar.ics")):
@@ -664,11 +665,16 @@ def _check_calendar():
     sources = len([f for f in glob.glob(os.path.expanduser("~/.local/share/evolution/calendar/*/calendar.ics"))
                    + glob.glob(os.path.expanduser("~/.cache/evolution/calendar/*/cache.db"))
                    if "/system/" not in f and "/trash/" not in f])
+    return ahead, max(0, sources)
+
+
+def _check_calendar():
+    ahead, sources = events_ahead()
     if not ahead:
-        return {"next_event": None, "cal_sources": max(0, sources)}
+        return {"next_event": None, "cal_sources": sources}
     when, allday, title = ahead[0]
     return {"next_event": {"at": int(when.timestamp() * 1000), "allday": allday, "title": title or "Untitled"},
-            "cal_sources": max(0, sources)}
+            "cal_sources": sources}
 
 
 def start_checks():

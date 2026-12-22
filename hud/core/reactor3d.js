@@ -105,9 +105,10 @@ import * as THREE from '../vendor/three/three.module.min.js';
   const seatMat = new THREE.MeshBasicMaterial({ color: C.ice, transparent: true, opacity: .16, depthWrite: false });
   const coil = (r0, r1, deg, mat, z) => { const w = THREE.MathUtils.degToRad(deg), g = new THREE.InstancedMesh(new THREE.RingGeometry(r0, r1, 8, 1, -w / 2, w), mat, 12);
     for (let k = 0; k < 12; k++) { q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), k / 12 * Math.PI * 2); g.setMatrixAt(k, m4.compose(v.set(0, 0, z), q, s1)); }
-    g.renderOrder = z; bladeTilt.add(g); };               // drawn after the collar, or it covers them
+    g.renderOrder = z; bladeTilt.add(g); return g; };               // drawn after the collar, or it covers them
   coil(85, 108, 23, seatMat, 1.5);
-  coil(91, 102, 17, bladeMat, 2);
+  const coils = coil(91, 102, 17, bladeMat, 2);
+  for (let k = 0; k < 12; k++) coils.setColorAt(k, new THREE.Color(1, 1, 1));
 
   // the core: a glass sphere with a white-hot centre, slow filaments of light and a bright rim
   const coreMat = new THREE.ShaderMaterial({
@@ -172,7 +173,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
   }
 
   // ---- frame loop ---------------------------------------------------------------
-  let raf = 0, last = 0, clockT = 0;
+  let raf = 0, last = 0, clockT = 0, lastTalk = 0;                   // 15 fps while a voice is moving the core
   const stopped = () => document.hidden || root.classList.contains('rayo-calm') || root.classList.contains('rayo-idle');
   function poke() { lastInput = performance.now(); start(); }
   function start() { if (!raf && !reduced && !stopped()) { last = performance.now(); raf = requestAnimationFrame(frame); } }
@@ -180,24 +181,42 @@ import * as THREE from '../vendor/three/three.module.min.js';
     raf = 0;
     if (stopped()) { draw(); return; }                                 // freeze where it is
     const busy = now - lastInput < 1200 || Math.abs(think - thinkTarget()) > .002 || Math.abs(press - pressT) > .002;
-    const step = busy ? 33 : 100;                                       // 30 fps while you act, else the 10 fps beat
+    const step = busy ? 33 : now - lastTalk < 400 ? 66 : 100;                                       // 30 fps while you act, else the 10 fps beat
     if (now - last >= step - 2) {
       const dt = Math.min((now - last) / 1000, .25); last = now;
       advance(dt); draw();
     }
     raf = requestAnimationFrame(frame);
   }
-  const thinkTarget = () => (/\brv-(thinking|answer)\b/.test(root.className) ? THREE.MathUtils.degToRad(64) : 0);
+  const thinkTarget = () => (/\brv-thinking\b/.test(root.className) ? THREE.MathUtils.degToRad(64) : 0);
+  // each voice state has its own movement: rings slow to listen and race to think; the coils fire in
+  // turn while she acts; the core and halo swell with whoever is speaking
+  let pace = 1, lvl = 0, lvlT = 0, lastLit = '';
+  addEventListener('rayo:level', (e) => { lastTalk = performance.now(); lvlT = Math.max(0, Math.min(1, +e.detail || 0)); });
+  const paceTarget = (c) => (/\brv-listening\b/.test(c) ? .3 : /\brv-(thinking|acting)\b/.test(c) ? 3 : 1);
+  const coilCol = new THREE.Color();
+  function fireCoils(on) {
+    const lead = Math.floor(clockT * 14) % 12, sig = on ? String(lead) : 'all';
+    if (!coils || sig === lastLit) return;
+    lastLit = sig;
+    for (let k = 0; k < 12; k++) coils.setColorAt(k, coilCol.setScalar(on ? Math.max(.12, 1 - ((k + lead) % 12) * .2) : 1));
+    coils.instanceColor.needsUpdate = true;
+  }
   function advance(dt) {
+    const cls = root.className, ease = 1 - Math.exp(-dt * 14);
+    pace += (paceTarget(cls) - pace) * (1 - Math.exp(-dt * 5));
+    lvl += ((/\brv-(listening|speaking)\b/.test(cls) ? lvlT : 0) - lvl) * ease;
+    fireCoils(/\brv-acting\b/.test(cls));
+    haloMat.opacity = .42 + lvl * .4;
     clockT += dt; coreMat.uniforms.t.value = clockT;
     const k = 1 - Math.exp(-dt * 7);                                    // critically-damped-ish follow
     tilt.x += (tx - tilt.x) * k; tilt.y += (ty - tilt.y) * k;
     think += (thinkTarget() - think) * (1 - Math.exp(-dt * 6));
     press += (pressT - press) * (1 - Math.exp(-dt * 18));
-    rings.forEach((r) => { r.ang += r.speed * dt; r.spin.rotation.z = r.ang; });
+    rings.forEach((r) => { r.ang += r.speed * pace * dt; r.spin.rotation.z = r.ang; });
     ruler.rotation.z += 2 * Math.PI / 40 * dt;
     bladeMat.opacity = .55 + .45 * (0.5 + 0.5 * Math.sin(clockT * Math.PI * 2 / 3));
-    core.scale.setScalar(press * (1 + .02 * Math.sin(clockT * Math.PI * 2 / 3)));
+    core.scale.setScalar(press * (1 + lvl * .13 + .02 * Math.sin(clockT * Math.PI * 2 / 3)));
   }
   const base = new THREE.Quaternion(), qa = new THREE.Quaternion();
   function draw() {

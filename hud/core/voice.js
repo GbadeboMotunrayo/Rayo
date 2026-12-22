@@ -2,7 +2,7 @@
    Rayo · voice visuals — the reactor is the voice interface.
    The desktop overlay streams the listener's events here:
      starting · armed · listening · level <0..1> · heard <text> ·
-     ask <question> · thinking · say <partial answer> · speaking · alert <message> · answer <text> · result <msg> · idle · error <msg> · off
+     ask <question> · thinking · act <word> · focus <{panel,text,facts}> · say <partial answer> · speaking · alert <message> · answer <text> · result <msg> · idle · error <msg> · off
    window.RayoVoice.on(kind, payload) is the single entry point.
    In a plain browser (no overlay) RayoVoice.demo() plays a clearly
    labelled scripted run so the look can be previewed.
@@ -11,15 +11,18 @@
   'use strict';
   const root = document.documentElement;
   const $ = (id) => document.getElementById(id);
-  const STATES = ['rv-on', 'rv-armed', 'rv-listening', 'rv-thinking', 'rv-speaking', 'rv-error'];
+  const STATES = ['rv-on', 'rv-armed', 'rv-listening', 'rv-thinking', 'rv-acting', 'rv-speaking', 'rv-error'];
   let capTimer = null, lastHeard = '', demo = false;
 
   const setState = (...cls) => { STATES.forEach((c) => root.classList.remove(c)); cls.forEach((c) => root.classList.add(c)); };
   const label = (t) => { const el = $('vstate'); if (el) el.textContent = demo ? t.replace('VOICE', 'VOICE DEMO') : t; };
   function level(v) {
     const L = Math.max(0, Math.min(1, +v || 0));
-    root.style.setProperty('--vs', (1 + L * 0.14).toFixed(3));   // spectrum ring flares
-    root.style.setProperty('--vo', (1 + L * 0.07).toFixed(3));   // core breathes
+    // on the reactor, not <html>: a variable on <html> re-styles the whole page 12 times a second
+    const r = document.querySelector('.reactor'); if (r) {
+      r.style.setProperty('--vs', (1 + L * 0.14).toFixed(3));   // spectrum ring flares
+      r.style.setProperty('--vo', (1 + L * 0.07).toFixed(3));   // core breathes
+    }
     window.dispatchEvent(new CustomEvent('rayo:level', { detail: L }));   // iron.js comms waveform
   }
   function caption(said, res, err, hold = 3200, asking = false, talking = false) {
@@ -53,7 +56,20 @@
     clearTimeout(gridTimer);
     if (hold) gridTimer = setTimeout(closeGrid, hold);
   }
-  function closeGrid() { clearTimeout(gridTimer); root.classList.remove('rv-answer'); }
+  function closeGrid() { clearTimeout(gridTimer); root.classList.remove('rv-answer'); focusOff(); }
+  // the figures she is quoting take the STATUS card's place while a panel is lit
+  const NAMES = { cpu: 'PROCESSOR', memory: 'MEMORY', storage: 'STORAGE', power: 'POWER', network: 'NETWORK', heat: 'COOLING', weather: 'WEATHER', calendar: 'NEXT', office: 'OFFICE' };
+  function focusOff() { if (window.RayoFocus) window.RayoFocus.clear(); facts([], ''); }
+  function facts(list, title) {
+    const box = $('vg-facts'); if (!box) return;
+    box.textContent = '';
+    list.forEach(([k, v]) => {
+      const row = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b');
+      a.textContent = k; b.textContent = v; row.append(a, b); box.appendChild(row);
+    });
+    box.parentElement.classList.toggle('has-facts', !!list.length);
+    const h = $('vg-state-k'); if (h) h.textContent = list.length ? title : 'STATUS';
+  }
   function done(text) {
     const secs = thinkAt ? ` · ${((performance.now() - thinkAt) / 1000).toFixed(1)}s` : '';
     openGrid(text, holdFor(text));
@@ -71,17 +87,25 @@
     thinking(b){ setState('rv-on', 'rv-armed', 'rv-thinking'); label('VOICE · THINKING'); level(0);     // the rings tilt flat
                  closeGrid(); brain = b || 'local brain'; thinkAt = performance.now(); status('THINKING');
                  caption(lastHeard, 'thinking…', false, 0); },
-    say(t)     { caption(lastHeard, t, false, 0, false, true);                  // answer streaming in:
+    act(w)     { setState('rv-on', 'rv-armed', 'rv-acting'); label('VOICE · ACTING'); closeGrid();   // she's doing it
+                 caption(lastHeard, (w || 'working') + '…', false, 0); },
+    focus(j)   { let p; try { p = JSON.parse(j); } catch { return; }                    // talking about one panel
+                 const t = p.text || '';
+                 caption(lastHeard, t, false, holdFor(t) + 3000, false, true);
+                 openGrid(t, holdFor(t) + 3000); status('DONE');
+                 facts((p.facts || []).slice(0, 3), NAMES[p.panel] || '');
+                 if (window.RayoFocus) window.RayoFocus.show(p.panel); },
+    say(t)     { focusOff(); caption(lastHeard, t, false, 0, false, true);                  // answer streaming in:
                  openGrid(t, 0); status('ANSWERING'); },                        // the reactor rises, the grid opens
     speaking() { setState('rv-on', 'rv-armed', 'rv-speaking'); label('VOICE · SPEAKING');
                  if (root.classList.contains('rv-answer')) status('SPEAKING', ($('vg-brain') || {}).textContent); },   // keep "brain · time"
-    answer(t)  { caption(lastHeard, t, false, holdFor(t), false, true); done(t); },
+    answer(t)  { focusOff(); caption(lastHeard, t, false, holdFor(t), false, true); done(t); },
     ask(q)     { setState('rv-on', 'rv-armed', 'rv-listening'); label('VOICE · ASKING');   // Rayo needs a detail
                  closeGrid(); caption(q, 'listening…', false, 0, true); },
     result(m)  { if (!demo && m && !isErr(m)) window.dispatchEvent(new CustomEvent('rayo:action', { detail: { said: m } }));
                  const long = (m || '').length > 46;                 // long replies get the grid; short ones stay a subtitle
                  caption(lastHeard, m, isErr(m), long ? Math.max(4500, m.split(' ').length * 420) : 3200, false, long);
-                 if (long) done(m); else closeGrid(); },
+                 focusOff(); if (long) done(m); else closeGrid(); },
     idle()     { setState('rv-on', 'rv-armed'); label('VOICE ARMED'); level(0); },   // a grid still being read stays open
     error(m)   { setState('rv-on', 'rv-error'); label('VOICE ERROR'); closeGrid(); caption('', m, true, 7000); },
     off()      { STATES.forEach((c) => root.classList.remove(c)); closeGrid(); level(0); demo = false; },
@@ -115,7 +139,20 @@
     words.forEach((w, i, a) => at(sayAt + i * 110, 'say', a.slice(0, i + 1).join(' ')));
     at(end, 'answer', reply); at(end + 100, 'speaking');
     [.5, .8, .4, .7, .9, .3, .6, .8, .5, .2].forEach((v, i) => at(end + 200 + i * 250, 'level', v));
-    at(end + 2800, 'level', 0); at(end + 2900, 'idle'); at(end + 9000, 'off');
+    at(end + 2800, 'level', 0); at(end + 2900, 'idle');
+    // an action, then a short briefing: the beam visits each panel in turn (sample figures)
+    let t0 = end + 5000;
+    at(t0, 'listening'); at(t0 + 1500, 'heard', 'open my downloads'); at(t0 + 1600, 'thinking', 'cloud groq');
+    at(t0 + 2600, 'act', 'opening'); at(t0 + 3700, 'result', 'opening downloads (demo)'); at(t0 + 3800, 'speaking'); at(t0 + 5500, 'idle');
+    t0 += 7500;
+    at(t0, 'listening'); at(t0 + 1500, 'heard', 'brief me'); at(t0 + 1600, 'thinking', 'this laptop');
+    [{ panel: 'weather', text: 'Thirty degrees and clear, with rain likely this evening.', facts: [['NOW', '30°C'], ['FEELS', '34°C']] },
+      { panel: 'calendar', text: 'Next up: supplier call, today at 3 PM.', facts: [['TUE 15:00', 'Supplier call']] },
+      { panel: 'office', text: 'One thing needs you: Maya, on the launch checklist.', facts: [['ON DUTY', '13 / 14'], ['NEEDS YOU', '1'], ['DONE · 24H', '22']] },
+      { panel: 'memory', text: 'Memory is the tight spot, 86 percent full. Firefox is the biggest, at 2.1 gigabytes.', facts: [['IN USE', '5.7 / 6.6 GB'], ['FIREFOX', '2.1 GB']] },
+    ].forEach((p, i) => { const s = t0 + 2400 + i * 4600; at(s, 'focus', JSON.stringify(p)); at(s + 50, 'speaking');
+      [.5, .8, .4, .7, .9, .3, .6, .5, .2, 0].forEach((v, k) => at(s + 200 + k * 300, 'level', v)); });
+    at(t0 + 21000, 'idle'); at(t0 + 27000, 'off');
   }
 
   window.RayoVoice = {

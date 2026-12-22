@@ -140,11 +140,96 @@ def report(text, model=None, q=None):
                 pass
 
 
+def spot(part):
+    """One HUD focus: the panel she's talking about, the words, and the figures beside them."""
+    return json.dumps({k: part.get(k) for k in ("panel", "text", "facts")})
+
+
+def tell(heard, parts, via=None):
+    """Say one or more sense answers; the beam moves to each panel as she reaches it."""
+    said, spk = [], speaker()
+    import speech
+    aloud = spk.available() and speech.enabled()
+    for part in parts:
+        if STOP["v"]:
+            break
+        said.append(part["text"])
+        spk.say(part["text"], focus=spot(part))
+        if not aloud:                                # silent: leave each part up long enough to read
+            time.sleep(min(9, 1.5 + len(part["text"].split()) * 0.3))
+    spk.wait()
+    msg = " ".join(said)
+    if msg:
+        try:
+            import soul
+            soul.spoke(msg)
+        except Exception:
+            pass
+        remember_exchange(heard, msg, via)
+        notify(msg)
+    return msg
+
+
+ONE_THING = {"volume", "media", "weather", "battery", "temp", "status", "office", "sense"}
+ACT_WORDS = {"open": "opening", "search_web": "searching", "remember": "remembering", "recall": "remembering",
+             "volume": "sound", "media": "playback"}
+
+
+def converse(text, q, r):
+    """Carry out what the cloud brain decided (agent.think): answer, or act and answer."""
+    import agent, brain, senses, tools, persona, learned
+    if not r["calls"]:
+        msg = persona.brain_quip(r["text"])
+        if r["readings"]:                            # from live figures: beam to the panel, never saved as a fact
+            panel = senses.panel_for(r["text"]) or senses.panel_for(q) or "cpu"
+            agent.note(q, r["text"])
+            tell(text, [{"panel": panel, "text": msg, "facts": r["readings"]["facts"].get(panel, [])}], "via Groq")
+            return
+        agent.note(q, r["text"])
+        if not brain.wants_action(q):                # knowledge is worth keeping; "I can't do that" isn't
+            learned.save(q, r["text"])
+        emit("answer", msg)
+        remember_exchange(text, msg, "via Groq")
+        notify(msg)
+        speak(msg)
+        return
+    for c in r["calls"]:                             # in the order you asked
+        name, args = c["name"], c["args"]
+        if name in agent.LOCAL:
+            tell(text, [getattr(senses, agent.LOCAL[name])()])
+        elif name == "weather":
+            when = str(args.get("when", "now")).lower()
+            tell(text, [senses.weather(when if when in ("now", "today", "tonight", "tomorrow") else "now")])
+        elif name == "get_readings":
+            tell(text, [senses.diagnose()])
+        elif name == "briefing":
+            tell(text, senses.brief())
+        elif name == "show_panel":
+            panel = str(args.get("panel", "")).lower().strip()
+            if panel in agent.PANELS:
+                emit("focus", spot({"panel": panel, "text": "Here it is.", "facts": []}))
+                speak("Here it is.")
+        else:
+            emit("act", ACT_WORDS.get(name, "working"))
+            msg, huds = tools.run([{"name": name, "arguments": args}])
+            for h in huds:
+                emit("do", h)
+            emit("result", msg)
+            remember_exchange(text, msg, "via Groq")
+            notify(msg)
+            speak(msg)
+    agent.note(q, None)
+
+
 def _report(text, model=None, q=None):
     """Run a command. If Rayo needs a detail ("which document?") it asks and
     hears the answer on the same open mic, no wake word needed."""
     emit("heard", text)
     p = commands.resolve(text)
+    if p["kind"] in ONE_THING:                   # "turn it down and skip this song": a fixed phrase caught only half
+        import agent
+        if agent.MORE.search(text) and agent.ready(text):
+            p = commands.plan("brain", text)
     for _ in range(MAX_FOLLOWUPS):
         if p["kind"] != "ask" or model is None or STOP["v"]:
             break
@@ -162,6 +247,24 @@ def _report(text, model=None, q=None):
     if p["kind"] in ("brain", "cloud"):          # no command matched: think (and maybe act)
         import brain, speech, tools, cloud
         force = p["kind"] == "cloud"             # "ask Claude ..." skips every shortcut
+        import agent, learned, senses
+        if not force and agent.ready(p["arg"]) and not learned.lookup(p["arg"]):
+            emit("thinking", "cloud groq")
+            r = None
+            try:
+                r = agent.think(p["arg"])        # only the thinking may fall back: actions never run twice
+            except Exception as e:               # offline, rate limited...: the older path answers instead
+                bad = cloud._notice_for("groq", e)
+                if bad:                          # a key problem only you can fix: say so
+                    emit("result", bad); notify(bad); speak(bad)
+                    return
+            if r and (r["text"] or r["calls"]):
+                converse(text, p["arg"], r)
+                return
+        if not force and agent.about_laptop(p["arg"]):   # no cloud, or figures kept private: she reads them herself
+            emit("thinking", "")
+            tell(text, [senses.diagnose()])
+            return
         provider = "anthropic" if force and p["msg"] == "claude" else None
         dest = cloud.decide(p["arg"], force, provider)
         emit("thinking", "cloud " + {"anthropic": "claude"}.get(dest.split(":")[1], dest.split(":")[1]) if dest.startswith("cloud:") else "")   # the HUD says who it's asking
@@ -209,6 +312,11 @@ def _report(text, model=None, q=None):
         speaker().wait()
         notify(msg)
         return
+    if p["kind"] in ("sense", "brief"):        # private and offline: calendar, Office, the briefing
+        import senses
+        emit("thinking", "this laptop")
+        tell(text, senses.brief() if p["kind"] == "brief" else [getattr(senses, p["arg"])()])
+        return
     if p["kind"] == "power":                   # confirmed: say goodbye first, then do it
         import persona
         bye = persona.farewell(p["arg"])
@@ -230,6 +338,10 @@ def _report(text, model=None, q=None):
         msg = persona.flavor(p["kind"], msg)   # sarcasm goes around the answer, never instead of it
     if hud:
         emit("do", hud)                        # HUD-side actions: theme, bench
+    panel = {"battery": "power", "weather": "weather", "temp": "heat", "status": "memory"}.get(p["kind"])
+    if panel:                                  # she's reading a panel: point at it
+        tell(text, [{"panel": panel, "text": msg, "facts": []}])
+        return
     emit("result", msg)
     remember_exchange(text, msg)
     notify(f"“{text}” → {msg}" if text else msg)

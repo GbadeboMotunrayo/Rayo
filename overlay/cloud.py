@@ -9,8 +9,9 @@ Two providers, one chain. For any question that reaches the brain:
 Why API keys: providers' rules say products should use API keys (Anthropic does not allow subscription
 logins in other apps), and a key keeps Rayo's spending separate from anything else you use.
 
-Privacy: only your question and the last couple of exchanges leave the laptop. Never your vault, memories,
-battery or files. Questions that need something you told her stay local, unless {"cloud": {"share_memory": true}}.
+Privacy: your question and the last couple of exchanges leave the laptop. When you ask about the laptop itself, that
+moment's figures and app names go too (agent.py; say "keep my readings private" to stop it). Never your vault, memories,
+files, calendar or Office. Questions that need something you told her stay local, unless {"cloud": {"share_memory": true}}.
 The HUD just says THINKING; the daily note in your vault records which brain answered. Groq's docs say it doesn't retain requests by
 default (troubleshooting logs up to 30 days, switchable off in its Console); free-tier terms at Google are why
 Gemini was not the pick.
@@ -20,7 +21,8 @@ Settings (~/.config/rayo/config.json), all optional:
              "provider": "groq",                   // the everyday one: groq | anthropic
              "models": {"groq": "openai/gpt-oss-20b", "anthropic": "claude-haiku-4-5"},
              "groq_paid": false,                   // true if you moved Groq to a paid plan (so spend is tracked)
-             "monthly_cap_usd": 3.0, "daily_limit": 150, "share_memory": false}}
+             "monthly_cap_usd": 3.0, "daily_limit": 150, "share_memory": false,
+             "share_readings": true}}             // laptop figures, only when you ask about the laptop
 Keys: ./set-key.sh groq  and  ./set-key.sh claude   (files in ~/.config/rayo/, chmod 600; or GROQ_API_KEY / ANTHROPIC_API_KEY).
 """
 import os, re, time

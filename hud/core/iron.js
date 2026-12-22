@@ -133,7 +133,7 @@
     if (!commsK) return;
     const c = root.className;
     const word = /\brv-speaking\b/.test(c) ? 'RAYO · TRANSMITTING' : /\brv-thinking\b/.test(c) ? 'RAYO · PROCESSING'
-      : /\brv-listening\b/.test(c) ? 'COMMS · RECEIVING' : /\brv-answer\b/.test(c) ? 'RAYO · TRANSMITTING' : 'COMMS · STANDBY';
+      : /\brv-acting\b/.test(c) ? 'RAYO · EXECUTING' : /\brv-listening\b/.test(c) ? 'COMMS · RECEIVING' : /\brv-answer\b/.test(c) ? 'RAYO · TRANSMITTING' : 'COMMS · STANDBY';
     if (commsK.textContent !== word) commsK.textContent = word;
     if (!/\brv-(listening|speaking)\b/.test(c)) { levels.fill(0); barEls.forEach((b) => { b.style.transform = 'scaleY(.08)'; }); }
   }).observe(root, { attributes: true, attributeFilter: ['class'] });

@@ -155,7 +155,9 @@ tap **VOICE**. Do the same to turn it off. The reactor shows you what's happenin
 |-------|--------------|
 | Armed | "VOICE ARMED" in the top strip, a faint ring around the core, VOICE glows in the menu |
 | Listening | the core pulses with your voice and a spectrum ring flares around it |
-| Thinking | "VOICE · THINKING" in gold while the brain works on an answer |
+| Thinking | "VOICE · THINKING" in gold; the rings tip back and spin up |
+| Acting | "VOICE · ACTING"; a ring of light leaves the reactor and the coils fire in turn |
+| Pointing | a beam runs from the reactor to the panel she's talking about; the rest dim |
 | Speaking | the core pulses with Rayo's own voice |
 | Heard | your words as a subtitle under the reactor, with the result beneath |
 | Problem | a red message under the reactor (e.g. "run ./voice-setup.sh") |
@@ -188,6 +190,17 @@ Just answer; no wake word is needed. It asks at most twice, and "cancel" or
 
 Apps and folders are discovered from your machine, so new ones work without
 changes. The full grammar lives in [`overlay/commands.py`](overlay/commands.py).
+
+**Talk normally.** With a Groq key set, you don't need exact phrases, and you can ask for up to three
+things at once ("open YouTube and check my calendar"). She picks from a short fixed list of safe actions; there is
+none for deleting, sending, buying, settings or power.
+
+**Ask about the laptop** ("why is it so slow?") and she measures it first, then answers from the real figures.
+**"Brief me"** gives you the weather, what's next, who needs you at the Office, and the laptop's health.
+
+**What leaves the laptop:** your sentence, the last few exchanges and, only when you ask about the laptop, that
+moment's figures and app names. Calendar and Office details are read out by Rayo herself and never sent.
+Say **"keep my readings private"** to keep the figures here too.
 
 **Power by voice always asks first.** Say "shut down", "restart", "go to sleep"
 or "log out" and Rayo asks *"Are you sure you want to shut down? Say yes or no."*

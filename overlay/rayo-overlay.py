@@ -231,7 +231,8 @@ class Overlay(Gtk.Window):
         # transparent webview background so the desktop shows through
         self.web.set_background_color(Gdk.RGBA(0, 0, 0, 0))
         self.add(self.web)
-        self.web.load_uri(self._url)
+        # developer aid: RAYO_SNAP=voice plays the scripted voice demo in the real window
+        self.web.load_uri(self._url + ("?voicedemo=1" if os.environ.get("RAYO_SNAP") == "voice" else ""))
 
         self.connect("destroy", Gtk.main_quit)
         self.connect("realize", self._on_realize)

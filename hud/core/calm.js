@@ -27,7 +27,7 @@
     clearTimeout(timer);
     timer = setTimeout(() => {
       // never settle mid-conversation or with the menu or Bench open
-      const busy = /\brv-(listening|thinking|speaking|answer)\b/.test(root.className)
+      const busy = /\brv-(listening|thinking|acting|speaking|answer)\b/.test(root.className)
         || document.querySelector('.hubmenu.open, .powerbar.open, .bench.open, .countdown.open');
       busy ? wake() : root.classList.add('rayo-calm');
     }, QUIET_MS);

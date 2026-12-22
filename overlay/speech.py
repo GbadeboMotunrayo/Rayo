@@ -71,11 +71,14 @@ class Speaker:
         return self.voice
 
     # -- speaking -----------------------------------------------------------
-    def say(self, text):
+    def say(self, text, focus=None):
+        """Queue a line. focus = the HUD panel it's about, sent just as she starts saying it."""
         text = speakable(text)
         if text and enabled() and self.available():
             self.idle.clear()
-            self.q.put(text)
+            self.q.put((text, focus))
+        elif focus:
+            self.emit("focus", focus)
 
     def wait(self, timeout=60):
         """Block until everything queued has been spoken."""
@@ -93,8 +96,10 @@ class Speaker:
 
     def _work(self):
         while True:
-            text = self.q.get()
+            text, focus = self.q.get()
             try:
+                if focus:
+                    self.emit("focus", focus)
                 if self._load():
                     self._speak(text)
             except Exception:
